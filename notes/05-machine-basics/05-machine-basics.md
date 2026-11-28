@@ -293,7 +293,7 @@ Common two-operand instructions include:
   - `shrq Src, Dest`: Logical right shift ($\text{Dest} \leftarrow \text{Dest} \gg \text{Src}$), filling vacated high bits with 0 (used for unsigned division by $2^k$).
 - **Bitwise Logical Operations**:
   - `xorq Src, Dest`: Bitwise XOR ($\text{Dest} \leftarrow \text{Dest} \oplus \text{Src}$)
-  - `andq Src, Dest`: Bitwise AND ($\text{Dest} \leftarrow \text{Dest} \,\&\, \text{Src}$)
+  - `andq Src, Dest`: Bitwise AND ($\text{Dest} \leftarrow \text{Dest} \& \text{Src}$)
   - `orq Src, Dest`: Bitwise OR ($\text{Dest} \leftarrow \text{Dest} \mid \text{Src}$)
 
 ### 7.2 One-Operand Instructions
