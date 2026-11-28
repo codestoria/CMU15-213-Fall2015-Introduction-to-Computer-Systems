@@ -2,9 +2,17 @@
   <img src="assets/images/csapp3e-cover.jpg" alt="CMU 15-213 / 15-513: Introduction to Computer Systems (Fall 2015)" width="100%" />
 </p>
 
-# CMU 15-213 / 15-513: Introduction to Computer Systems (Fall 2015)
+<h1 align="center">CMU 15-213 / 15-513: Introduction to Computer Systems (Fall 2015)</h1>
 
-> Coursework, hands-on code examples, labs, and structured study notes for **CMU 15-213 / 15-513 *Introduction to Computer Systems*** (Fall 2015, *CS:APP 3e*).
+<p align="center">
+  Coursework, hands-on code examples, labs, and structured study notes for the CMU course <strong>15-213 / 15-513 Introduction to Computer Systems</strong> (CS:APP 3e).
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Book-CS:APP%203e-00599C?style=flat-square&logo=bookstack&logoColor=white" alt="CS:APP 3e" />
+  <img src="https://img.shields.io/badge/Course-CMU-990000?style=flat-square" alt="CMU" />
+  <img src="https://img.shields.io/badge/Status-In%20Progress-2ea44f?style=flat-square" alt="In Progress" />
+</p>
 
 ---
 
