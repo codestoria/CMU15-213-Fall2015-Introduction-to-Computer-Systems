@@ -10,14 +10,14 @@
 
 In modern software development, the vast majority of programs are translated from high-level languages by a compiler (such as `gcc`). Since the compiler generates low-level code for us, why bother learning machine-level programming?
 - **Breaking Open the "Black Box" of Abstraction**: Pointer dereferencing (`*p`), array indexing (`a[i]`), and function calls and returns in C all correspond to specific register operations, address calculations, and memory reads/writes under the hood. Only by reading assembly can you diagnose segmentation faults, out-of-bounds memory accesses, or surprising optimization behaviors without feeling helpless.
-- **Understanding the Compiler's Perspective**: A compiler translates high-level code into an equivalent—though not necessarily "literal"—sequence of low-level instructions. Understanding this mapping helps you write cleaner code that is easier for the compiler to optimize.
+- **Understanding the Compiler's Perspective**: A compiler translates high-level code into an equivalent — though not necessarily "literal" — sequence of low-level instructions. Understanding this mapping helps you write cleaner code that is easier for the compiler to optimize.
 
 ### 1.2 Evolutionary Design: History and Characteristics of x86
 
 Most modern desktop, laptop, and server processors belong to the **x86 architecture** family. Many of its "quirks" and design details stem from decades of **backward compatibility and evolutionary design**:
 1. **Origin of the Name**: Intel initially released the 8086 (in 1978), followed by models such as the 80286, 80386, and 80486. Because all of these model numbers ended in `86`, the industry came to refer to the architecture collectively as **x86**.
-2. **The CISC Path and "English-Like" Historical Baggage**: x86 is a **Complex Instruction Set Computer (CISC)** architecture, featuring hundreds of instructions in a wide variety of formats (covering integer, floating-point, multimedia operations, etc.). Much like the English language—which accumulated irregular rules and exceptions over centuries of evolution—x86 was not designed from scratch for minimalist symmetry. Instead, it continuously layered new features while preserving compatibility with older ones. In practice, however, compilers for Linux programs typically use only a small subset of these instructions.
-3. **The Performance Battle with RISC**: In the 1980s, **Reduced Instruction Set Computer (RISC)** architectures emerged, advocating streamlined, uniform instructions that were easy to pipeline in hardware. While RISC held theoretical advantages, Intel leveraged its semiconductor manufacturing prowess and economies of scale to match or surpass many competitors in raw speed. Its relative weakness lay primarily in **low-power scenarios**—a key reason why mobile devices widely adopted **ARM** (originally Acorn RISC Machine, built on RISC principles and an IP-licensing business model).
+2. **The CISC Path and "English-Like" Historical Baggage**: x86 is a **Complex Instruction Set Computer (CISC)** architecture, featuring hundreds of instructions in a wide variety of formats (covering integer, floating-point, multimedia operations, etc.). Much like the English language — which accumulated irregular rules and exceptions over centuries of evolution — x86 was not designed from scratch for minimalist symmetry. Instead, it continuously layered new features while preserving compatibility with older ones. In practice, however, compilers for Linux programs typically use only a small subset of these instructions.
+3. **The Performance Battle with RISC**: In the 1980s, **Reduced Instruction Set Computer (RISC)** architectures emerged, advocating streamlined, uniform instructions that were easy to pipeline in hardware. While RISC held theoretical advantages, Intel leveraged its semiconductor manufacturing prowess and economies of scale to match or surpass many competitors in raw speed. Its relative weakness lay primarily in **low-power scenarios** — a key reason why mobile devices widely adopted **ARM** (originally Acorn RISC Machine, built on RISC principles and an IP-licensing business model).
 
 ### 1.3 Key Milestones: From 16-Bit and 32-Bit to 64-Bit and the Multicore Era
 
@@ -67,8 +67,8 @@ When viewing program execution from the machine level, the CPU and memory expose
 +-----------------------------------+
 ```
 
-1. **Program Counter (PC)—called `%rip` in x86-64**: Holds the memory address of the **next instruction to be executed**. As the CPU executes each instruction, it updates `%rip` (either advancing sequentially or jumping to a target address).
-2. **Register File**: Contains 16 general-purpose 64-bit integer registers (in addition to dedicated registers for floating-point and vector operations), used to temporarily store frequently accessed program data or addresses. Unlike memory—which is accessed via numerical addresses—registers are accessed directly via **named identifiers** (such as `%rax` and `%rdi`) and offer ultra-fast read/write speeds.
+1. **Program Counter (PC) — called `%rip` in x86-64**: Holds the memory address of the **next instruction to be executed**. As the CPU executes each instruction, it updates `%rip` (either advancing sequentially or jumping to a target address).
+2. **Register File**: Contains 16 general-purpose 64-bit integer registers (in addition to dedicated registers for floating-point and vector operations), used to temporarily store frequently accessed program data or addresses. Unlike memory — which is accessed via numerical addresses — registers are accessed directly via **named identifiers** (such as `%rax` and `%rdi`) and offer ultra-fast read/write speeds.
 3. **Condition Code Registers**: Record status information about the **most recent arithmetic or logical operation** (for example, whether the result was zero, negative, or caused a carry or signed overflow). They serve as the basis for implementing conditional branches (such as `if` statements and loops).
 4. **Memory**: From a machine-level perspective, memory can be viewed logically as a massive **byte-addressable array** storing executable machine instructions, global/static/heap data, and the runtime **stack** that supports procedure calls.
 
@@ -116,7 +116,7 @@ While C features a rich type system, the world at the assembly level is far simp
 
 Even without `.c` source files or `.s` assembly files, as long as you have a binary object file (`.o`) or an executable, you can use a **disassembler** to translate the binary byte stream back into readable assembly instructions:
 - **`objdump -d <file>`**: Disassembles the code sections of an executable or object file, displaying each instruction's memory address, raw hexadecimal machine bytes, and corresponding assembly mnemonic.
-- **`gdb <executable>`**: A powerful debugger supporting single-step execution and inspection of registers and memory. Inside `gdb`, you can run `disassemble <function_name>` to disassemble a specific function, or use `x/<N>bx <address_or_symbol>` to examine `N` bytes in hexadecimal starting from a given location (`b` stands for byte, `x` stands for hex format—for example, `x/16bx main`).
+- **`gdb <executable>`**: A powerful debugger supporting single-step execution and inspection of registers and memory. Inside `gdb`, you can run `disassemble <function_name>` to disassemble a specific function, or use `x/<N>bx <address_or_symbol>` to examine `N` bytes in hexadecimal starting from a given location (`b` stands for byte, `x` stands for hex format — for example, `x/16bx main`).
 
 > **Important Reminder**: During compilation and assembly, high-level semantic metadata such as **variable names** from the source code are stripped away at the machine-instruction level (unless extra debugging symbols are retained for a debugger). From the perspective of machine code and disassembly, data exists solely inside specific registers or memory addresses.
 
@@ -231,7 +231,7 @@ Suppose before the call, `%rdi = 0x120`, `%rsi = 0x100`, memory address `0x120` 
 1. `movq (%rdi), %rax`: Reads `123` from address `0x120` and stores it in temporary register `%rax`.
 2. `movq (%rsi), %rdx`: Reads `456` from address `0x100` and stores it in temporary register `%rdx`. **Why must both values be read before writing either back?** If we wrote `456` directly into `0x120` without first saving `123`, the original value would be overwritten and lost.
 3. `movq %rdx, (%rdi)`: Writes `456` into address `0x120` (now `0x120` holds `456`, and `0x100` still holds `456`).
-4. `movq %rax, (%rsi)`: Writes `123` into address `0x100` (now `0x120` holds `456`, and `0x100` holds `123`—swap complete).
+4. `movq %rax, (%rsi)`: Writes `123` into address `0x100` (now `0x120` holds `456`, and `0x100` holds `123` — swap complete).
 5. `ret`: Returns control to the caller.
 
 ---
@@ -246,13 +246,13 @@ Many beginners confuse `leaq` (Load Effective Address, Quad word) with `movq` wh
 leaq Src, Dst    # Src is a memory addressing expression; Dst must be a register
 ```
 
-However, its **actual semantics** are: **compute the effective address specified by the `Src` expression and store that computed value directly into `Dst`—without ever accessing memory at that address**.
-- **Mental Model Contrast**: `movq (%rdi), %rax` means *"go to the memory address in `%rdi` and fetch the data stored there."* By contrast, `leaq 7(%rdi), %rax` means *"calculate the number `%rdi + 7` and put that result into `%rax`—do not touch memory."*
+However, its **actual semantics** are: **compute the effective address specified by the `Src` expression and store that computed value directly into `Dst` — without ever accessing memory at that address**.
+- **Mental Model Contrast**: `movq (%rdi), %rax` means *"go to the memory address in `%rdi` and fetch the data stored there."* By contrast, `leaq 7(%rdi), %rax` means *"calculate the number `%rdi + 7` and put that result into `%rax` — do not touch memory."*
 
 ### 6.2 Two Primary Use Cases
 
 1. **Computing Addresses**: Corresponds to taking an address in C (such as computing a pointer or array element address `&x[i]`). If `%rdi` holds the base address `x`, `%rsi` holds index `i`, and elements are 8-byte `long`s, `leaq (%rdi,%rsi,8), %rax` computes `&x[i]` in a single instruction.
-2. **Compiler-Generated Fast Arithmetic**: Because the address-generation hardware already supports computing `Base + Scale * Index + Displacement`, compilers frequently repurpose `leaq`—often paired with bit shifts—to compute linear expressions of the form $x + k \times y$ ($k \in \{1, 2, 4, 8\}$) or multiplication by small constants, avoiding slower integer multiplication instructions.
+2. **Compiler-Generated Fast Arithmetic**: Because the address-generation hardware already supports computing `Base + Scale * Index + Displacement`, compilers frequently repurpose `leaq` — often paired with bit shifts — to compute linear expressions of the form $x + k \times y$ ($k \in \{1, 2, 4, 8\}$) or multiplication by small constants, avoiding slower integer multiplication instructions.
 
 **Example: The `m12` Function (Computing $x \times 12$)**
 ```c
@@ -353,6 +353,6 @@ arith:
 
 1. **Direct Memory-to-Memory `movq`**: `movq (%rdi), (%rsi)` is **illegal**. You must first load the value into a register and then store it to destination memory.
 2. **Operand Order and In-Place Updates**: `subq %rax, %rdx` computes `%rdx = %rdx - %rax`, not `%rax - %rdx`. Most two-operand instructions overwrite their destination operand.
-3. **Mistaking `leaq` for a Memory Access**: `leaq 8(%rdi), %rax` simply computes `%rdi + 8` and places that value into `%rax`—it **does not** read memory at address `%rdi + 8`.
+3. **Mistaking `leaq` for a Memory Access**: `leaq 8(%rdi), %rax` simply computes `%rdi + 8` and places that value into `%rax` — it **does not** read memory at address `%rdi + 8`.
 4. **Addressing Scale and Index Restrictions**: The scale factor $S$ can only be `1`, `2`, `4`, or `8`, and the index register $R_i$ cannot be `%rsp`.
 5. **Missing Variable Names & Compiler Transformations**: C variable names do not appear in disassembled binaries, and compilers frequently reorder operations or replace multiplications with shifts and additions. As long as the mathematical and memory semantics match, the translation is valid.
