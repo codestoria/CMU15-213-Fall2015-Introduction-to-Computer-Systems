@@ -50,7 +50,7 @@ Beyond ordinary arithmetic instructions like `addq` and `subq` that update condi
      - `CF`: Carry/borrow flag for unsigned comparison.
 
 2. **`testq Src2, Src1` (Test Instruction)**
-   - **Behavior**: Similar to `andq Src2, Src1`, it performs a bitwise AND $a \mathbin{\&} b$ (corresponding to the C expression `a & b`) in hardware and updates condition codes (setting `CF` and `OF` to `0`, while updating `ZF` and `SF` from the bitwise result), **without modifying the values of the operands**.
+   - **Behavior**: Similar to `andq Src2, Src1`, it performs a bitwise AND `a & b` (corresponding to the C expression `a & b`) in hardware and updates condition codes (setting `CF` and `OF` to `0`, while updating `ZF` and `SF` from the bitwise result), **without modifying the values of the operands**.
    - **Typical Usage**: Often uses one operand as a mask, or passes the same operand twice (such as `testq %rax, %rax`), to quickly check whether a value is `0` or negative (`ZF` reflects whether the result is `0`, and `SF` reflects whether the most significant bit is `1`).
 
 ---
@@ -319,7 +319,7 @@ size_t popcount_for(unsigned long x) {
 
 ## V. `switch` Statements and Jump Tables
 
-Beginners often assume `switch` is just "syntactic sugar for a long chain of `if-else if-else` statements." Underneath, however, when `switch` `case` labels are **contiguous or fairly dense integer constants**, compilers use a **jump table** to achieve near-$O(1)$ constant-time branch dispatch.
+Beginners often assume `switch` is just "syntactic sugar for a long chain of `if-else if-else` statements." Underneath, however, when `switch` `case` labels are **contiguous or fairly dense integer constants**, compilers use a **jump table** to achieve near-O(1) constant-time branch dispatch.
 
 ### 5.1 How a Jump Table Works
 
