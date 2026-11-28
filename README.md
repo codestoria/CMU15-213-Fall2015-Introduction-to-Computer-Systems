@@ -22,7 +22,7 @@
 
 ## 📖 About This Repository
 
-This repository contains my coursework, lab implementations, and study notes from CMU 15-213 / 15-513 (*Introduction to Computer Systems*, Fall 2015), pairing conceptual notes with runnable code and lab exercises for quick review of core systems mechanics, edge cases, and debugging workflows.
+This repository contains my coursework, lab implementations, and study notes from CMU 15-213 / 15-513 (*Introduction to Computer Systems*, Fall 2015), pairing conceptual notes with runnable code and lab exercises for quick review of core system mechanics, edge cases, and debugging workflows.
 
 ### Core Topics Covered
 
