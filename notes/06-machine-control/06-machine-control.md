@@ -1,6 +1,6 @@
 # Machine-Level Programming II: Control
 
-> In the previous lecture, we built an initial mental model of x86-64 processor state (registers and memory) and understood how data moves and is computed at the machine level. In real programs, however, code rarely executes strictly sequentially from top to bottom—we need to make choices based on conditions (`if-else`, ternary operators), repeat logic (`do-while`, `while`, `for`), or dispatch multi-way branches (`switch`).
+> In the previous lecture, we built an initial mental model of x86-64 processor state (registers and memory) and understood how data moves and is computed at the machine level. In real programs, however, code rarely executes strictly sequentially from top to bottom — we need to make choices based on conditions (`if-else`, ternary operators), repeat logic (`do-while`, `while`, `for`), or dispatch multi-way branches (`switch`).
 > Mastering machine-level **control flow** not only helps you read compiler-generated assembly code (for instance, defusing logic bombs in Bomb Lab), but also lets you understand from a hardware execution perspective (such as CPU pipelines and branch prediction) "why certain coding styles run faster, and why others hide performance pitfalls or security risks."
 
 ---
@@ -41,7 +41,7 @@ Taking the 64-bit addition instruction `addq Src, Dest` (equivalent to computing
 Beyond ordinary arithmetic instructions like `addq` and `subq` that update condition codes as a byproduct of computing a result, assembly provides two specialized instructions that "only check status without altering target values":
 
 1. **`cmpq Src2, Src1` (Compare Instruction)**
-   - **Behavior**: Performs the same subtraction at the hardware level as `subq Src2, Src1`—computing $a - b$ (where $a$ is `Src1` and $b$ is `Src2`)—and sets `CF`, `ZF`, `SF`, and `OF` based on the result, **without writing the difference back to any operand**.
+   - **Behavior**: Performs the same subtraction at the hardware level as `subq Src2, Src1` — computing $a - b$ (where $a$ is `Src1` and $b$ is `Src2`) — and sets `CF`, `ZF`, `SF`, and `OF` based on the result, **without writing the difference back to any operand**.
    - **Common Pitfall (AT&T Assembly Operand Order)**: GCC on Linux defaults to AT&T assembly syntax. For `cmpq %rsi, %rdi`, it actually compares `%rdi` against `%rsi` (equivalent to computing `%rdi - %rsi`). Pay close attention to operand order in AT&T syntax, which can read differently from casual English phrasing.
    - **Flag Semantics**:
      - `ZF`: $a == b$
@@ -337,7 +337,7 @@ Suppose `switch (x)` has `case` values distributed over a small contiguous range
    jmp     *.L4(,%rdi,8)    # Jump to the target address stored in memory at .L4 + 8 * (%rdi)
    ```
 
-This corresponds to `goto *JTab[x];` in extended C—locating the target code block in one step without checking conditions one by one.
+This corresponds to `goto *JTab[x];` in extended C — locating the target code block in one step without checking conditions one by one.
 
 ### 5.2 How `switch` Features Appear in Assembly
 
