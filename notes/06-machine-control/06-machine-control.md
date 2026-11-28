@@ -1,125 +1,127 @@
-# CSAPP 机器级编程 Ⅱ：控制流（Control）
+# CSAPP Machine-Level Programming II: Control
 
-> 上一讲我们建立了对 x86-64 处理器状态（寄存器、内存）的初步认知，理解了数据如何在机器层面移动和运算。但在真实的程序中，代码很少只是从上到下顺序执行——我们需要根据条件做选择（`if-else`、三元运算符）、重复执行某段逻辑（`do-while`、`while`、`for`），或者进行多路分支分发（`switch`）。  
-> 掌握机器级的**控制流**不仅能帮你读懂编译器生成的汇编代码（例如在 Bomb Lab 中拆解逻辑炸弹），更能让你从硬件执行机制（如 CPU 流水线、分支预测）的角度理解“为什么某些写法更快、某些写法隐藏着性能陷阱或安全隐患”。
-
----
-
-## 一、 处理器状态补全与 x86-64 条件码
-
-在 C 语言中，我们看不到寄存器，更看不到硬件标志位。但在 x86-64 机器级视角下，处理器状态不仅包含通用寄存器和内存，还包括与 **程序执行位置** 和 **最近一次运算/比较状态** 相关的特殊硬件组件。
-
-### 1.1 关键状态补充：指令指针与条件码
-
-- **指令指针 `%rip`**：存放下一条将要执行的机器指令的内存地址。它不能像普通通用寄存器那样被随意读写，但决定了程序当前执行到哪里；控制流转移的本质，就是改变 `%rip` 的值。
-- **堆栈指针 `%rsp`**：指向当前运行时栈的栈顶，用于管理函数调用与局部变量等状态（下一讲“过程/函数调用”将重点展开）。
-- **条件码（Condition Codes）**：x86-64 维护着一组 **1 比特** 的硬件状态寄存器，用来记录最近一次算术或逻辑运算的“副作用”。程序通常不直接读取整个条件码寄存器，而是由后续的 **条件传送指令（`setX`）** 或 **条件跳转指令（`jX`）** 根据它们的逻辑组合来决定行为。
-
-### 1.2 四个核心条件码标志位
-
-在控制流分析中，最核心的 4 个 1 比特标志位如下：
-
-| 标志位 | 全称 | 触发条件与含义 |
-| :--- | :--- | :--- |
-| **`CF`** | Carry Flag（进位标志） | 用于**无符号数**运算。当最高有效位产生进位或借位（即发生无符号溢出）时置 `1`，否则为 `0`。 |
-| **`ZF`** | Zero Flag（零标志） | 当最近一次运算结果为 `0` 时置 `1`，否则为 `0`。 |
-| **`SF`** | Sign Flag（符号标志） | 当最近一次运算结果按**有符号数**解释为负数（即最高有效位为 `1`）时置 `1`，否则为 `0`。 |
-| **`OF`** | Overflow Flag（溢出标志） | 用于**有符号补码**运算。当两个同号数相加/相减导致结果符号翻转（发生补码溢出）时置 `1`，否则为 `0`。 |
-
-以 64 位加法指令 `addq Src, Dest`（等价于计算 $t = a + b$，并将结果存入 `Dest`）为例，四个标志位的设置规则为：
-- `CF`：发生无符号进位（溢出）时为 `1`
-- `ZF`：$t == 0$
-- `SF`：$t < 0$（按补码有符号数解释）
-- `OF`：$$(a > 0 \land b > 0 \land t < 0) \lor (a < 0 \land b < 0 \land t \ge 0)$$
-
-> **重要特例：`leaq` 不修改条件码**  
-> `leaq`（Load Effective Address）虽然在语法上常被编译器用来做算术运算（如计算地址偏移或乘以常数），但它本质上是**地址计算指令**，属于数据传送/地址求值范畴，**不会设置任何条件码**。
-
-### 1.3 显式设置条件码：`cmpq` 与 `testq`
-
-除了 `addq`、`subq` 等普通算术指令会在计算结果的同时顺带更新条件码外，汇编中还有两类专门用来“只问状态、不改目标值”的指令：
-
-1. **`cmpq Src2, Src1`（比较指令）**
-   - **行为**：在硬件层面执行与 `subq Src2, Src1` 相同的减法运算，即计算 $a - b$（其中 $a$ 为 `Src1`，$b$ 为 `Src2`），并根据结果设置 `CF`、`ZF`、`SF`、`OF`；但**不将差值写回任何操作数**。
-   - **常见易错点（AT&T 汇编操作数顺序）**：Linux 下的 GCC 默认使用 AT&T 汇编格式。对于 `cmpq %rsi, %rdi`，实际比较的是 `%rdi` 与 `%rsi` 的关系（相当于计算 `%rdi - %rsi`）。阅读时务必注意操作数书写顺序与直觉表达的差异。
-   - **标志位语义**：
-     - `ZF`：$a == b$
-     - `SF`：$(a - b) < 0$
-     - `OF`：$$(a > 0 \land b < 0 \land (a - b) < 0) \lor (a < 0 \land b > 0 \land (a - b) > 0)$$
-     - `CF`：无符号比较时的进位/借位标志。
-
-2. **`testq Src2, Src1`（测试指令）**
-   - **行为**：与 `andq Src2, Src1` 类似，在硬件上执行按位与 $a \mathbin{\&} b$（对应 C 表达式 `a & b`）并更新条件码（同时会将 `CF` 和 `OF` 清零），但 **不修改操作数的值**。
-   - **典型用法**：常将一个操作数设为掩码（mask），或让两个操作数相同（如 `testq %rax, %rax`），用来快速判断某个值是否为 `0` 或是否为负数（`ZF` 反映结果是否为 `0`，`SF` 反映最高位是否为 `1`）。
+> In the previous lecture, we built an initial mental model of x86-64 processor state (registers and memory) and understood how data moves and is computed at the machine level. In real programs, however, code rarely executes strictly sequentially from top to bottom—we need to make choices based on conditions (`if-else`, ternary operators), repeat logic (`do-while`, `while`, `for`), or dispatch multi-way branches (`switch`).
+> Mastering machine-level **control flow** not only helps you read compiler-generated assembly code (for instance, defusing logic bombs in Bomb Lab), but also lets you understand from a hardware execution perspective (such as CPU pipelines and branch prediction) "why certain coding styles run faster, and why others hide performance pitfalls or security risks."
 
 ---
 
-## 二、 读取条件码：`setX` 指令与寄存器字节规则
+## I. Completing Processor State and x86-64 Condition Codes
 
-设置好条件码后，程序需要把这些标志位转化为可用的布尔结果（`0` 或 `1`）或控制跳转。先看第一类机制：`setX` 系列指令。
+In C, we don't see registers, let alone hardware status flags. From an x86-64 machine-level perspective, however, processor state includes not only general-purpose registers and memory, but also special hardware components related to **program execution location** and **the status of the most recent operation or comparison**.
 
-### 2.1 `setX` 指令族
+### 1.1 Key State Additions: Instruction Pointer and Condition Codes
 
-`setX` 指令根据条件码的特定逻辑组合，将**某个单字节寄存器**的最低字节设置为 `0` 或 `1`。常见的有符号与无符号指令包括：
+- **Instruction Pointer `%rip`**: Stores the memory address of the next machine instruction to be executed. It cannot be read or written arbitrarily like a general-purpose register, yet it determines where the program is currently executing; at its core, transferring control flow means changing the value of `%rip`.
+- **Stack Pointer `%rsp`**: Points to the top of the current runtime stack, used to manage state such as function calls and local variables (which we will cover in detail in the next lecture on procedures/function calls).
+- **Condition Codes**: x86-64 maintains a set of **1-bit** hardware status registers that record the "side effects" of the most recent arithmetic or logical operation. Programs usually do not read the entire condition code register directly; instead, subsequent **conditional move instructions (`setX`)** or **conditional jump instructions (`jX`)** determine behavior based on logical combinations of these flags.
 
-| 指令 | 条件码逻辑表达式 | 含义说明 |
-| :--- | :--- | :--- |
-| `sete` | `ZF` | 相等 / 为零（Equal / Zero） |
-| `setne` | `~ZF` | 不相等 / 非零 |
-| `sets` | `SF` | 负数（Negative） |
-| `setns` | `~SF` | 非负数 |
-| `setg` | `~(SF ^ OF) & ~ZF` | 有符号大于（Greater） |
-| `setge` | `~(SF ^ OF)` | 有符号大于或等于（Greater or Equal） |
-| `setl` | `SF ^ OF` | 有符号小于（Less） |
-| `setle` | `(SF ^ OF) \| ZF` | 有符号小于或等于（Less or Equal） |
-| `seta` | `~CF & ~ZF` | 无符号高于 / 大于（Above） |
-| `setb` | `CF` | 无符号低于 / 小于（Below，对应无符号借位） |
+### 1.2 Four Core Condition Code Flags
 
-> 注：上表中 `~` 表示按位/逻辑取反，`^` 表示异或，`&` 表示与，`|` 表示或。
+In control flow analysis, the four most essential 1-bit flags are as follows:
 
-> **为什么有符号比较要用 `SF ^ OF`？**  
-> 在补码算术中，如果发生有符号溢出（`OF == 1`），原本的符号位 `SF` 会被“顶反”。通过异或 `SF ^ OF`，可以抵消溢出带来的符号反转干扰，从而得到真实的有符号大小关系。这也是 CSAPP 强调必须吃透补码与位级运算的原因。
+| Flag | Full Name | Trigger Condition and Meaning |
+| --- | --- | --- |
+| **`CF`** | Carry Flag | Used for **unsigned** arithmetic. Set to `1` when the most significant bit produces a carry or borrow (i.e., unsigned overflow occurs), and `0` otherwise. |
+| **`ZF`** | Zero Flag | Set to `1` when the most recent operation produces `0`, and `0` otherwise. |
+| **`SF`** | Sign Flag | Set to `1` when the most recent result is interpreted as a **signed** negative number (i.e., the most significant bit is `1`), and `0` otherwise. |
+| **`OF`** | Overflow Flag | Used for **signed two's-complement** arithmetic. Set to `1` when adding or subtracting two operands of the same sign flips the sign of the result (two's-complement overflow), and `0` otherwise. |
 
-### 2.2 为什么 `setX` 后常跟 `movzbl`？——x86-64 字节与双字规则
+Taking the 64-bit addition instruction `addq Src, Dest` (equivalent to computing $t = a + b$ and storing the result in `Dest`) as an example, the four flags are set according to these rules:
 
-x86-64 拥有 16 个 64 位通用寄存器（`%rax`、`%rbx`、`%rcx`、`%rdx`、`%rsi`、`%rdi`、`%rsp`、`%rbp` 以及 `%r8`～`%r15`），且允许单独访问它们的低 8 位（例如 `%al` 对应 `%rax` 的最低字节）。
+- `CF`: `1` when unsigned carry (overflow) occurs
+- `ZF`: $t == 0$
+- `SF`: $t < 0$ (interpreted as a signed two's-complement number)
+- `OF`: $(a > 0 \land b > 0 \land t < 0) \lor (a < 0 \land b < 0 \land t \ge 0)$
 
-- `setX` 只修改目标单字节寄存器的**低 1 字节**，其余 7 个字节保持原值不变。
-- 如果函数需要返回一个完整的 64 位整数（例如 `int gt(long x, long y)` 将结果放在 `%rax` 中返回），低 1 字节之外的高位垃圾值必须清零。
-- 编译器通常会使用 `movzbl %al, %eax`（零扩展传送字节到双字）：
-  1. 将 `%al` 的 1 字节零扩展到 32 位寄存器 `%eax`（高 24 位补 `0`；在 AT&T 助记符 `movzbl` 中，后缀 `b` 表示源操作数为 1 字节 byte，`l` 表示目的操作数为 32 位长字 long / doubleword）；
-  2. **x86-64 的特殊规则**：任何针对 **32 位寄存器** 的写入操作，硬件都会自动把对应 **64 位寄存器的高 32 位清零**。因此 `movl $0, %eax` 或 `movzbl %al, %eax` 都能顺带把整个 64 位 `%rax` 的高 32 位清零。
+> **Important Exception: `leaq` Does Not Modify Condition Codes**
+> Although compilers frequently use `leaq` (Load Effective Address) syntactically for arithmetic (such as computing address offsets or multiplying by a constant), it is fundamentally an **address calculation instruction** in the data movement/address evaluation category and **does not set any condition codes**.
 
-示例（假设 `x` 在 `%rdi`，`y` 在 `%rsi`，返回值在 `%rax`）：
+### 1.3 Explicitly Setting Condition Codes: `cmpq` and `testq`
+
+Beyond ordinary arithmetic instructions like `addq` and `subq` that update condition codes as a byproduct of computing a result, assembly provides two specialized instructions that "only check status without altering target values":
+
+1. **`cmpq Src2, Src1` (Compare Instruction)**
+   - **Behavior**: Performs the same subtraction at the hardware level as `subq Src2, Src1`—computing $a - b$ (where $a$ is `Src1` and $b$ is `Src2`)—and sets `CF`, `ZF`, `SF`, and `OF` based on the result, **without writing the difference back to any operand**.
+   - **Common Pitfall (AT&T Assembly Operand Order)**: GCC on Linux defaults to AT&T assembly syntax. For `cmpq %rsi, %rdi`, it actually compares `%rdi` against `%rsi` (equivalent to computing `%rdi - %rsi`). Pay close attention to operand order in AT&T syntax, which can read differently from casual English phrasing.
+   - **Flag Semantics**:
+     - `ZF`: $a == b$
+     - `SF`: $(a - b) < 0$
+     - `OF`: $(a > 0 \land b < 0 \land (a - b) < 0) \lor (a < 0 \land b > 0 \land (a - b) > 0)$
+     - `CF`: Carry/borrow flag for unsigned comparison.
+
+2. **`testq Src2, Src1` (Test Instruction)**
+   - **Behavior**: Similar to `andq Src2, Src1`, it performs a bitwise AND $a \mathbin{\&} b$ (corresponding to the C expression `a & b`) in hardware and updates condition codes (setting `CF` and `OF` to `0`, while updating `ZF` and `SF` from the bitwise result), **without modifying the values of the operands**.
+   - **Typical Usage**: Often uses one operand as a mask, or passes the same operand twice (such as `testq %rax, %rax`), to quickly check whether a value is `0` or negative (`ZF` reflects whether the result is `0`, and `SF` reflects whether the most significant bit is `1`).
+
+---
+
+## II. Reading Condition Codes: `setX` Instructions and Register Byte Rules
+
+Once condition codes are set, the program needs to convert those flags into usable Boolean results (`0` or `1`) or control jumps. Let's first examine the `setX` instruction family.
+
+### 2.1 The `setX` Instruction Family
+
+`setX` instructions set the lowest byte of a **single-byte register** to `0` or `1` based on specific logical combinations of condition codes. Common signed and unsigned instructions include:
+
+| Instruction | Condition Code Logical Expression | Meaning |
+| --- | --- | --- |
+| `sete` | `ZF` | Equal / Zero |
+| `setne` | `~ZF` | Not Equal / Non-zero |
+| `sets` | `SF` | Negative |
+| `setns` | `~SF` | Non-negative |
+| `setg` | `~(SF ^ OF) & ~ZF` | Signed Greater |
+| `setge` | `~(SF ^ OF)` | Signed Greater or Equal |
+| `setl` | `SF ^ OF` | Signed Less |
+| `setle` | `(SF ^ OF) | ZF` | Signed Less or Equal |
+| `seta` | `~CF & ~ZF` | Unsigned Above |
+| `setb` | `CF` | Unsigned Below (corresponds to unsigned borrow) |
+
+> Note: In the table above, `~` denotes bitwise/logical NOT, `^` denotes XOR, `&` denotes AND, and `|` denotes OR.
+
+> **Why Does Signed Comparison Use `SF ^ OF`?**
+> In two's-complement arithmetic, if signed overflow occurs (`OF == 1`), the original sign bit `SF` gets "flipped." Taking the XOR `SF ^ OF` cancels out the sign inversion caused by overflow, yielding the true signed ordering relationship. That is also why CSAPP emphasizes mastering two's-complement and bit-level operations.
+
+### 2.2 Why Is `setX` Often Followed by `movzbl`? — x86-64 Byte and Doubleword Rules
+
+x86-64 has 16 64-bit general-purpose registers (`%rax`, `%rbx`, `%rcx`, `%rdx`, `%rsi`, `%rdi`, `%rsp`, `%rbp`, and `%r8`–`%r15`), and allows accessing their lowest 8 bits individually (for example, `%al` corresponds to the lowest byte of `%rax`).
+
+- `setX` modifies only the **lowest 1 byte** of the target single-byte register, leaving the remaining 7 bytes unchanged.
+- If a function needs to return a full 64-bit integer (for example, `long gt(long x, long y)` returning its result in `%rax`), stray bits in the higher bytes beyond the lowest byte must be cleared.
+- Compilers typically use `movzbl %al, %eax` (move zero-extended byte to doubleword):
+  1. Zero-extends the 1 byte in `%al` into the 32-bit register `%eax` (padding the upper 24 bits with `0`; in the AT&T mnemonic `movzbl`, the suffix `b` denotes a 1-byte source operand and `l` denotes a 32-bit long/doubleword destination operand);
+  2. **Special x86-64 rule**: Any write operation targeting a **32-bit register** causes the hardware to automatically **zero out the upper 32 bits of the corresponding 64-bit register**. Thus, `movzbl %al, %eax` also clears the upper 32 bits of the full 64-bit `%rax`.
+
+Example (assuming `x` is in `%rdi`, `y` is in `%rsi`, and the return value is in `%rax`):
+
 ```asm
 # long gt(long x, long y) { return x > y; }
-cmpq    %rsi, %rdi    # 比较 x 与 y（计算 x - y）
-setg    %al           # 若 x > y（有符号），%al 设为 1，否则为 0
-movzbl  %al, %eax     # 零扩展至 %eax，同时高 32 位清零，得到完整的 0 或 1
+cmpq    %rsi, %rdi    # Compare x and y (compute x - y)
+setg    %al           # Set %al to 1 if x > y (signed), else 0
+movzbl  %al, %eax     # Zero-extend to %eax; upper 32 bits of %rax are also zeroed, giving full 0 or 1
 ret
 ```
 
 ---
 
-## 三、 条件分支与条件移动：实现 `if-else` 与条件表达式
+## III. Conditional Branches and Conditional Moves: Implementing `if-else` and Conditional Expressions
 
-当程序需要根据条件选择执行不同计算时，编译器主要有两种实现路径：**条件跳转（Conditional Branch）** 和 **条件移动（Conditional Move）**。
+When a program needs to choose between different computations based on a condition, compilers primarily have two implementation strategies: **Conditional Branch** and **Conditional Move**.
 
-### 3.1 `jX` 条件跳转指令
+### 3.1 `jX` Conditional Jump Instructions
 
-`jX` 指令根据当前的条件码决定是否改变控制流：如果条件满足，就跳转到指定标签（如 `.L4`）处的指令继续执行；否则顺序执行下一条指令。`jmp` 则是无条件跳转。常见的 `jX` 指令与 `setX` 的条件逻辑一一对应（如 `je`、`jne`、`jg`、`jge`、`jl`、`jle`、`ja`、`jb`）。
+`jX` instructions decide whether to alter control flow based on current condition codes: if the condition holds, execution jumps to the instruction at the specified label (such as `.L4`); otherwise, execution continues sequentially with the next instruction. `jmp` is an unconditional jump. Common `jX` instructions correspond one-to-one with `setX` condition logic (such as `je`, `jne`, `jg`, `jge`, `jl`, `jle`, `ja`, and `jb`).
 
-汇编代码中的标签（如 `.L4:`）只在汇编阶段方便人类阅读和计算相对偏移地址，最终会转换为目标代码中的地址计算。
+Labels in assembly code (such as `.L4:`) exist only during assembly to make code human-readable and help compute relative address offsets; they eventually translate into address calculations in object code.
 
-### 3.2 方式一：条件分支（传统跳转方案）
+### 3.2 Approach 1: Conditional Branch (Traditional Jump Approach)
 
-对于通用的条件表达式：
+For a general conditional expression:
 
 ```c
 val = Test ? Then_Expr : Else_Expr;
 ```
 
-采用跳转实现的典型控制流结构（可用带 `goto` 的 C 伪代码表示）：
+A typical control-flow structure implemented with jumps (expressible in C-like pseudocode using `goto`) is:
 
 ```c
     if (!Test) goto Else;
@@ -131,14 +133,14 @@ Done:
     return val;
 ```
 
-- **动机与特点**：只执行被选中的那一个分支的计算。
-- **潜在代价**：现代处理器采用深度 **流水线（Pipeline）** 并行推进多条指令。遇到条件跳转时，CPU 必须依赖 **分支预测（Branch Prediction）** 猜测走向。如果预测命中，流水线顺畅；一旦预测错误，CPU 必须清空/回滚已预取的错误指令并重新取指，通常带来约 15～20 个时钟周期的性能损失。当条件结果难以预测（例如随机分布或正负各半的数据）时，分支预测失败率会显著上升。
+- **Motivation and Characteristics**: Computes only the branch that is actually selected.
+- **Potential Cost**: Modern processors use deep **pipelines** to advance multiple instructions in parallel. Upon encountering a conditional jump, the CPU must rely on **branch prediction** to guess which way execution will go. When a prediction hits, the pipeline flows smoothly; when a misprediction occurs, the CPU must flush/roll back prefetched instructions from the wrong path and refetch, typically incurring a penalty of about 15 to 20 clock cycles. When condition outcomes are hard to predict (such as randomly distributed data or values split roughly evenly between positive and negative), branch misprediction rates rise noticeably.
 
-### 3.3 方式二：条件移动 `cmovX`（无跳转优化方案）
+### 3.3 Approach 2: Conditional Move `cmovX` (Jump-Free Optimization Approach)
 
-自 1995 年后的 x86 处理器起，硬件支持条件移动指令 `cmovX Src, Dest`：当条件 `X` 满足时，才将 `Src` 的值复制到 `Dest` 中，**全程不发生控制流跳转**。
+Since x86 processors after 1995, hardware has supported conditional move instructions `cmovX Src, Dest`: when condition `X` holds, the value of `Src` is copied into `Dest`, **with no control-flow jump at all**.
 
-以计算绝对差值 `absdiff` 为例：
+Consider computing the absolute difference `absdiff`:
 
 ```c
 long absdiff(long x, long y) {
@@ -151,42 +153,47 @@ long absdiff(long x, long y) {
 }
 ```
 
-使用条件移动的思路是**先把两个分支的结果都算出来，最后根据条件二选一**：
+The idea behind conditional moves is to **compute the results of both branches first, and then pick one based on the condition**:
 
 ```asm
-# x 在 %rdi, y 在 %rsi, 返回值在 %rax
+# x in %rdi, y in %rsi, return value in %rax
 absdiff:
     movq    %rdi, %rax      # result = x
-    subq    %rsi, %rax      # result = x - y（Then 分支结果）
-    movq    %rsi, %rdx      # eval = y
-    subq    %rdi, %rdx      # eval = y - x（Else 分支结果）
-    cmpq    %rsi, %rdi      # 比较 x 与 y（计算 x - y）
-    cmovle  %rdx, %rax      # 若 x <= y，则将 eval 赋值给 result
+    subq    %rsi, %rax      # result = x - y (Then branch result)
+    movq    %rsi, %rdx      # else_val = y
+    subq    %rdi, %rdx      # else_val = y - x (Else branch result)
+    cmpq    %rsi, %rdi      # Compare x and y (compute x - y)
+    cmovle  %rdx, %rax      # If x <= y, move else_val into result
     ret
 ```
 
-（注：在 GCC 中可通过 `-fno-if-conversion` 禁止条件移动，强制生成传统跳转分支。）
+(Note: In GCC, you can disable conditional moves with `-fno-if-conversion` to force traditional jump branches.)
 
-### 3.4 为什么不能无脑使用条件移动？三大限制
+### 3.4 Why Not Use Conditional Moves Blindly? Three Key Limitations
 
-虽然条件移动避免了分支预测失败的惩罚，但它会**同时求值两个分支**。因此，只有当两个分支都满足“简单、安全、无副作用”时，编译器才会采用它。以下三类情况不适合使用条件移动：
+Although conditional moves avoid branch misprediction penalties, they **evaluate both branches**. Therefore, compilers only use them when both branches are "simple, safe, and free of side effects." Conditional moves are unsuitable in the following three situations:
 
-1. **计算代价高昂（Expensive Computations）**
-若 `Test(x) ? Hard1(x) : Hard2(x)` 中两个分支都很耗时，同时计算两份会白白浪费大量算力。
-2. **存在访问风险（Risky Computations）**
-例如 `p ? *p : 0`。如果使用条件移动，即使 `p` 为空指针（`NULL`），`*p` 也可能被提前求值/解引用，从而引发段错误（Segmentation Fault）等严重异常。
-3. **带有副作用（Side Effects）**
-例如 `x > 0 ? (x *= 7) : (x += 3)`。若同时执行两边，会导致变量被修改两次或产生非预期的状态变更，破坏程序语义。
+1. **Expensive Computations**
+
+   If both branches in `Test(x) ? Hard1(x) : Hard2(x)` are costly, computing both wastes substantial processing power.
+
+2. **Risky Computations**
+
+   For example, `p ? *p : 0`. If a conditional move were used, `*p` could be speculatively evaluated/dereferenced even when `p` is `NULL`, triggering severe exceptions such as a segmentation fault.
+
+3. **Side Effects**
+
+   For example, `x > 0 ? (x *= 7) : (x += 3)`. Executing both sides would modify variables twice or cause unintended state changes, breaking program semantics.
 
 ---
 
-## 四、 循环的机器翻译：`do-while`、`while` 与 `for`
+## IV. Machine Translation of Loops: `do-while`, `while`, and `for`
 
-x86-64 硬件层面**没有专门的“循环指令”**。所有循环在机器级都是通过 **标签（Label） + 条件跳转（`jX`）** 拼出来的。编译器通常会先把高级循环结构转换为类 `goto` 的底层控制流。
+At the x86-64 hardware level, there are **no dedicated "loop instructions."** All loops at the machine level are assembled out of **labels + conditional jumps (`jX`)**. Compilers typically translate high-level loop constructs into `goto`-style low-level control flow first.
 
-### 4.1 `do-while` 循环：最直接的底层对应
+### 4.1 `do-while` Loop: The Most Direct Low-Level Match
 
-C 语言语法：
+C syntax:
 
 ```c
 do {
@@ -194,7 +201,7 @@ do {
 } while (Test);
 ```
 
-对应的 `goto` 形式：
+Corresponding `goto` form:
 
 ```c
 loop:
@@ -202,11 +209,11 @@ loop:
     if (Test) goto loop;
 ```
 
-- **为什么它最基础？** `do-while` 先执行 `Body`，再在末尾判断 `Test` 是否跳回 `loop`。它天然契合“先干活、再决定要不要再来一轮”的跳转结构，因此其他循环往往会被改写或映射到这种形式。
+- **Why is it the most fundamental?** `do-while` executes `Body` first and then checks at the end whether `Test` jumps back to `loop`. That naturally matches a jump structure of "do work first, then decide whether to do another round," so other loop forms are often rewritten or mapped into this pattern.
 
-### 4.2 `while` 循环：两种常见编译策略
+### 4.2 `while` Loop: Two Common Compilation Strategies
 
-C 语言语法：
+C syntax:
 
 ```c
 while (Test) {
@@ -214,10 +221,10 @@ while (Test) {
 }
 ```
 
-与 `do-while` 不同，`while` 在**第一次进入循环体之前**就必须先检查 `Test`。GCC 在不同优化级别下主要有两种翻译方式：
+Unlike `do-while`, `while` must check `Test` **before entering the loop body for the first time**. GCC primarily uses two translation strategies across optimization levels:
 
-1. **跳转到中间（Jump-to-Middle，常见于 `-Og` 调试优化）**  
-   先无条件跳转到循环末尾的测试处，判断成立后再跳回循环体开头：
+1. **Jump-to-Middle (Common at `-Og` Debugging Optimization)**
+   First jumps unconditionally to the test at the end of the loop, and if the condition holds, jumps back to the start of the loop body:
 
    ```c
        goto test;
@@ -227,24 +234,24 @@ while (Test) {
        if (Test) goto loop;
    ```
 
-- **动机**：在 `-Og` 级别下，代码结构与原 C 代码映射清晰，便于单步调试和阅读汇编。
+   - **Motivation**: At `-Og`, the code structure maps clearly to the original C code, making single-step debugging and reading assembly straightforward.
 
+2. **Guarded `do-while` Conversion (Do-While Conversion, Common at `-O1` and Higher)**
+   First guards the entire loop with a pre-condition: if the initial condition fails, skip the loop directly; otherwise enter a standard `do-while` loop:
 
-2. **守卫式 `do-while` 转换（Do-While Conversion，常见于 `-O1` 及更高优化）**
-先用一个前置条件守卫整个循环：若初始条件不成立，直接跳过循环；否则进入标准的 `do-while` 循环：
-```c
-    if (!Test) goto done;
-loop:
-    Body
-    if (Test) goto loop;
-done:
-```
+   ```c
+       if (!Test) goto done;
+   loop:
+       Body
+       if (Test) goto loop;
+   done:
+   ```
 
-- **动机**：循环体内部只需一次条件跳转，减少了循环主路径上的跳转指令数量，更利于现代 CPU 的指令预取与流水线执行。
+   - **Motivation**: Requires only one conditional jump inside the loop body, reducing jump instructions on the main loop path and benefiting modern CPU instruction prefetching and pipelined execution.
 
-### 4.3 `for` 循环：先改写为 `while`，再走循环翻译规则
+### 4.3 `for` Loop: Rewrite as `while`, Then Apply Loop Translation Rules
 
-C 语言语法：
+C syntax:
 
 ```c
 for (Init; Test; Update) {
@@ -252,7 +259,7 @@ for (Init; Test; Update) {
 }
 ```
 
-按照 C 语言语义，它可以等价改写为 `while` 循环：
+By C semantics, it can be equivalently rewritten as a `while` loop:
 
 ```c
 Init;
@@ -262,13 +269,13 @@ while (Test) {
 }
 ```
 
-随后，编译器再按照 `while` 循环的规则将其转化为 `goto` / `do-while` 形式。此外，当编译器能够静态证明前置测试恒成立时（例如初始化 `i = 0` 且循环条件为 `i < 32`），优化器还可能把多余的初始守卫测试消掉。
+The compiler then converts it into `goto` / `do-while` form following `while` loop rules. In addition, when the compiler can statically prove that the initial test always holds (for example, initializing `i = 0` with loop condition `i < 32`), the optimizer may eliminate the redundant initial guard test.
 
-### 4.4 贯穿案例：统计二进制中 `1` 的个数（`popcount`）
+### 4.4 Running Example: Counting `1` Bits in Binary (`popcount`)
 
-以统计无符号 64 位数 `x` 中 `1` 的个数为例（CSAPP 中演示循环翻译的经典函数）：
+Consider counting the number of `1` bits in an unsigned 64-bit integer `x` (a classic function used in CSAPP to demonstrate loop translation):
 
-- **`do-while` 写法**（即使初始条件不满足也会先执行一次循环体；此处用于演示 `do-while` 的控制流结构）：
+- **`do-while` version** (executes the loop body once even if the initial condition wouldn't hold; used here to illustrate `do-while` control flow):
 
 ```c
 size_t popcount_do(unsigned long x) {
@@ -281,7 +288,7 @@ size_t popcount_do(unsigned long x) {
 }
 ```
 
-- **`while` 写法**（先判 `x` 是否为 `0`，避免 `x == 0` 时进入循环体）：
+- **`while` version** (checks whether `x` is `0` first, avoiding entering the loop body when `x == 0`):
 
 ```c
 size_t popcount_while(unsigned long x) {
@@ -294,7 +301,7 @@ size_t popcount_while(unsigned long x) {
 }
 ```
 
-- **`for` 写法**（显式包含初始化、循环条件、更新步进与循环体）：
+- **`for` version** (explicitly includes initialization, loop condition, update step, and loop body):
 
 ```c
 #define WSIZE 64
@@ -310,43 +317,50 @@ size_t popcount_for(unsigned long x) {
 
 ---
 
-## 五、 `switch` 语句与跳转表（Jump Table）
+## V. `switch` Statements and Jump Tables
 
-初学者常以为 `switch` 只是“一长串 `if-else if-else` 的语法糖”。但在底层，当 `switch` 的 `case` 标签是 **连续或较紧凑的整数常量** 时，编译器会采用 **跳转表（Jump Table）** 实现，从而获得接近 $O(1)$ 的常数时间分支选择能力。
+Beginners often assume `switch` is just "syntactic sugar for a long chain of `if-else if-else` statements." Underneath, however, when `switch` `case` labels are **contiguous or fairly dense integer constants**, compilers use a **jump table** to achieve near-$O(1)$ constant-time branch dispatch.
 
-### 5.1 跳转表的工作原理
+### 5.1 How a Jump Table Works
 
-假设 `switch (x)` 的 `case` 值分布在较小的连续区间内（例如 $0$ 到 $6$）：
+Suppose `switch (x)` has `case` values distributed over a small contiguous range (such as $0$ through $6$):
 
-1. **范围检查与默认分支过滤**  
-   首先检查 `x` 是否越界（如 `x > 6`）。这里有一个经典的**无符号比较技巧**：当合法区间从 `0` 开始、上界较小（如 `6`）且没有合法负数 `case` 时，通过类似 `cmpq $6, %rdi`（假设 `x` 在 `%rdi`）将有符号数 `x` 视作无符号数与 `6` 比较，负数在无符号解释下会变成极大的正数；因此一条 `ja .L8`（无符号大于则跳转）就能同时把“负数”和“大于 `6`”两类越界值一起送到默认分支 `.L8`。
-2. **查表与间接跳转**
-   跳转表本质上是一个存放在只读数据段（`.rodata`）中的地址数组，每个表项占 **8 字节**（x86-64 地址宽度）。当 `x` 落在合法范围内时，汇编代码通过间接跳转指令直接跳到对应表项所存的目标地址：
+1. **Range Checking and Default Branch Filtering**
+
+   First checks whether `x` is out of bounds (such as `x > 6`). Here is a classic **unsigned comparison trick**: when the valid range starts at `0` with a small upper bound (such as `6`) and there are no valid negative `case` labels, comparing signed `x` as an unsigned value against `6` via something like `cmpq $6, %rdi` (assuming `x` is in `%rdi`) treats negative numbers as huge unsigned integers; thus a single `ja .L8` (jump if above, unsigned) routes both negative numbers and values greater than `6` to the default branch `.L8` at once.
+
+2. **Table Lookup and Indirect Jump**
+
+   A jump table is essentially an array of addresses stored in the read-only data section (`.rodata`), with each entry occupying **8 bytes** (the x86-64 address width). When `x` falls within the valid range, assembly code jumps directly to the target address stored in the corresponding entry using an indirect jump instruction:
+
    ```asm
-   jmp     *.L4(,%rdi,8)    # 跳转到地址为 .L4 + 8 * (%rdi) 的内存处存放的目标地址
+   jmp     *.L4(,%rdi,8)    # Jump to the target address stored in memory at .L4 + 8 * (%rdi)
    ```
 
-    这相当于扩展 C 中的 `goto *JTab[x];`——无需逐个条件比对，一步定位目标代码块。
+This corresponds to `goto *JTab[x];` in extended C—locating the target code block in one step without checking conditions one by one.
 
-### 5.2 `switch` 特性在汇编中的体现
+### 5.2 How `switch` Features Appear in Assembly
 
-以典型的 `switch_eg(long x, long y, long z)` 分支结构为例（假设 `.L8` 为 `default` 分支、`.L7` 为多 `case` 共享分支、`.L6` 为 `case` 穿透后的汇合分支），可以看到 C 语言 `switch` 各种细节的底层真相：
+Using a typical `switch_eg(long x, long y, long z)` branching structure as an example (where `.L8` is the `default` branch, `.L7` is a shared branch across multiple `case` labels, and `.L6` is the merge branch after `case` fall-through), we can see the low-level reality behind various C `switch` behaviors:
 
-- **缺失的 `case`（如 `case 0`、`case 4`）**：跳转表中对应的槽位会填入 `default` 分支的标签地址（如 `.L8`）。
-- **多个 `case` 共享同一段逻辑（如 `case 5`、`case 6`）**：跳转表中这两个槽位会填入同一个代码标签地址（如 `.L7`）。
-- **`case` 穿透（Fall-through，如 `case 2` 没有 `break` 滑入 `case 3`）**：编译器会将公共后续逻辑放在一个合并标签（如 `.L6`）处，使 `case 2` 的代码执行完后直接跳转到 `.L6`，而 `case 3` 初始化变量后也汇入 `.L6`。
-> **工程提示**：`case` 穿透是 C 语言历史上著名的易错点之一。若刻意保留穿透逻辑，务必在代码中写明注释，避免他人误以为漏写了 `break`。
+- **Missing `case` values (e.g., `case 0`, `case 4`)**: The corresponding slots in the jump table are filled with the address of the `default` label (such as `.L8`).
+- **Multiple `case` labels sharing the same logic (e.g., `case 5`, `case 6`)**: Both slots in the jump table store the same code label address (such as `.L7`).
+- **`case` fall-through (e.g., `case 2` without `break` falling into `case 3`)**: The compiler places shared follow-up logic at a merged label (such as `.L6`), so code for `case 2` jumps directly to `.L6` upon completion, while `case 3` initializes variables and also merges into `.L6`.
 
-- **负数或非零起点的 `case` 值**：跳转表数组下标不能为负。如果 `case` 最小值不是 `0`（例如从负数或 `5700` 开始），编译器会先加上或减去一个偏移量（bias），把索引平移到从 `0` 开始的非负区间。
+  > **Engineering Tip**: `case` fall-through is a notoriously error-prone feature in C history. If you intentionally keep fall-through logic, always document it with a comment so others don't assume a `break` was accidentally omitted.
 
-### 5.3 什么时候不用跳转表？——稀疏情况与二叉判定树
+- **Non-zero or negative starting `case` values**: Jump table array indices cannot be negative. If the minimum `case` value is not `0` (for instance, starting from a negative number or `5700`), the compiler adds or subtracts a bias offset to shift the index into a non-negative range starting at `0`.
 
-跳转表虽然快，但需要为区间内的每个整数槽位分配一个 8 字节地址。如果 `case` 常量跨度极大且非常稀疏（例如只有 `0` 和 `1000000` 两个分支），开一百万个表项会严重浪费内存。此时编译器会改用条件比较或**平衡判定树（Decision Tree，类似二分查找结构）**，在比较次数与空间开销之间取得平衡。
+> Note: Label names such as `.L4`, `.L6`, `.L7`, and `.L8` above are illustrative; actual label names and ordering depend on the source code and compiler version/flags.
+
+### 5.3 When Is a Jump Table Not Used? — Sparse Cases and Decision Trees
+
+Jump tables are fast, but they require allocating an 8-byte address for every integer slot in the range. If `case` constants span a huge range and are very sparse (for example, only two branches, `0` and `1000000`), allocating a million table entries would waste significant memory. In such cases, the compiler falls back to conditional comparisons or a **balanced decision tree (similar to a binary search structure)** to balance comparison count against space overhead.
 
 ---
 
-## 六、 本讲小结
+## VI. Lecture Summary
 
-1. **控制流的底层原语极为精炼**：高级语言中的 `if-else`、三元表达式、`do-while`、`while`、`for`、`switch`，归根结底都由**条件码（`CF`/`ZF`/`SF`/`OF`）**配合**条件跳转（`jX`）**、**无条件跳转（`jmp`）**、**条件移动（`cmovX`）**以及**基于跳转表的间接跳转**构建而成。
-2. **读懂编译器视角是关键**：遇到汇编控制流时，先找“比较/测试指令（`cmpq`、`testq`）”看判断依据，再看“跳转或条件移动指令”看走向；遇到循环，优先对照 `do-while` 或“前置守卫 + `do-while`”的 `goto` 模型去还原 C 逻辑。
-3. **动手验证是最好的巩固**：在 Linux 环境下使用 `gcc -Og -S` 或 `gcc -O1 -S` 编译小型 C 函数，对照生成的 `.s` 汇编文件观察条件码、标签和跳转表的实际排布，将为后续的 Bomb Lab 和性能调优打下扎实基础。
+1. **Low-level control-flow primitives are remarkably concise**: High-level constructs like `if-else`, ternary expressions, `do-while`, `while`, `for`, and `switch` ultimately all build on **condition codes (`CF`/`ZF`/`SF`/`OF`)** together with **conditional jumps (`jX`)**, **unconditional jumps (`jmp`)**, **conditional moves (`cmovX`)**, and **indirect jumps via jump tables**.
+2. **Reading from the compiler's perspective is key**: When analyzing control flow in assembly, locate the "compare/test instructions (`cmpq`, `testq`)" first to see what is being evaluated, then check "jump or conditional move instructions" to see the control path; for loops, map them against the `do-while` or "guard + `do-while`" `goto` model to reconstruct the C logic.
+3. **Hands-on verification is the best reinforcement**: Compile small C functions on Linux using `gcc -Og -S` or `gcc -O1 -S`, and inspect the generated `.s` assembly files to observe how condition codes, labels, and jump tables are laid out—building a solid foundation for Bomb Lab and performance tuning ahead.
