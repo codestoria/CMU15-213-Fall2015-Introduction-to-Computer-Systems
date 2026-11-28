@@ -1,4 +1,4 @@
-# CSAPP Machine-Level Programming II: Control
+# Machine-Level Programming II: Control
 
 > In the previous lecture, we built an initial mental model of x86-64 processor state (registers and memory) and understood how data moves and is computed at the machine level. In real programs, however, code rarely executes strictly sequentially from top to bottom—we need to make choices based on conditions (`if-else`, ternary operators), repeat logic (`do-while`, `while`, `for`), or dispatch multi-way branches (`switch`).
 > Mastering machine-level **control flow** not only helps you read compiler-generated assembly code (for instance, defusing logic bombs in Bomb Lab), but also lets you understand from a hardware execution perspective (such as CPU pipelines and branch prediction) "why certain coding styles run faster, and why others hide performance pitfalls or security risks."

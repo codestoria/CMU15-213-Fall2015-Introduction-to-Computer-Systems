@@ -1,210 +1,210 @@
-# CSAPP 机器级编程 Ⅰ：基础篇
+# Machine-Level Programming I: Basics
 
-> **学习导读**：在高级语言（如 C 语言）中，我们习惯于用变量名、类型、指针、数组和算术表达式来描述逻辑；但在处理器（CPU）眼中，程序只是一串字节编码的指令与数据。理解机器级编程（Machine-Level Programming），并不是要求我们手写复杂的汇编代码，而是为了看清 **高级语言构造是如何映射到硬件状态的**。掌握这一层，你才能真正理解指针、内存布局、编译优化、调试排错乃至程序漏洞的底层成因。
-
----
-
-## 一、 为什么学机器级编程？x86 架构的演进与“前因后果”
-
-### 1.1 我们为什么要关注机器级代码？
-
-在现代软件开发中，绝大多数程序都由编译器（如 `gcc`）从高级语言翻译而来。既然编译器能替我们生成底层代码，为什么还要学习机器级编程？
-- **打通抽象层的“黑盒”**：C 语言中的指针解引用 `*p`、数组下标访问 `a[i]`、函数调用与返回，在底层都对应着具体的寄存器操作、地址计算与内存读写。只有看懂汇编，遇到段错误（Segmentation Fault）、内存越界或诡异的优化行为时，才不会束手无策。
-- **理解编译器的视角**：编译器会把高级语言翻译成等价但未必“字面一致”的低级指令序列。了解这一映射关系，有助于写出更清晰、更易于编译器优化的代码。
-
-### 1.2 演进式设计：x86 的历史与特征
-
-现代桌面、笔记本与服务器处理器大多属于 **x86 架构**家族。它的许多“怪癖”与设计细节，都源于长达数十年的**向后兼容与演进式发展（Evolutionary Design）**：
-1. **名称由来**：Intel 早期推出 8086（1978 年），随后经历 80286、80386、80486 等型号，尾号均为 `86`，因此业界统称为 **x86**。
-2. **CISC 路线与“英语式”的历史包袱**：x86 属于**复杂指令集计算机（Complex Instruction Set Computer, CISC）**，拥有数百条格式各异的指令（涵盖整数、浮点、多媒体等）。就像自然语言英语在长期演变中叠加上许多历史规则一样，x86 并非从零开始追求极简对称的设计，而是不断叠加新特性同时保留旧兼容。不过在实际的 Linux 程序中，编译器通常只使用其中很小的一个子集。
-3. **与 RISC 的性能博弈**：20 世纪 80 年代兴起**精简指令集计算机（Reduced Instruction Set Computer, RISC）**，主张指令精简规整、易于硬件流水线化。理论上 RISC 架构优势明显，但 Intel 凭借强大的半导体制造工艺与规模效应，在运行速度上追平甚至超越了许多对手；其相对短板主要体现在**低功耗场景**（这也是移动端广泛采用 **ARM**——源自 Acorn RISC Machine，采用精简指令集与 IP 授权模式——的重要原因）。
-
-### 1.3 关键里程碑：从 16 位、32 位到 64 位与多核时代
-
-理解 x86 历史中的几个关键转折点，能帮助我们看清今天看到的寄存器与指令为什么长这样：
-- **8086（1978 年）**：首款 16 位 Intel 微处理器，地址空间仅 1 MB，是早期 IBM PC 与 DOS 的基础。
-- **80386（1985 年，IA-32）**：首款 32 位 x86 处理器（称为 **IA-32**，即 Intel Architecture, 32-bit）。引入了**平坦地址空间（Flat Addressing）**，消除了早期复杂的分段掣肘，使个人计算机能够顺畅运行 Unix 与 Linux 等现代操作系统。
-- **64 位之争：Itanium（IA-64）与 x86-64（AMD64）**：
-  - 2001 年前后，Intel 曾试图联合 HP 推出全新的 64 位架构 **Itanium（IA-64）**，期望借助激进的硬件设计与高度依赖编译器优化实现跨越，但市场表现与兼容性未达预期。
-  - 2003 年，竞争对手 **AMD** 采取了更务实的**演进式路线**：在现有 32 位架构基础上平滑扩展到 64 位，提出 **x86-64**（也称 **AMD64**），既支持 64 位程序，又能兼容运行原有的 32 位代码，避免用户被迫重写全部软件。
-  - 2004 年，Intel 跟进推出了兼容方案 **EM64T**（后统称为 Intel 64）。如今主流桌面、笔记本与服务器已全面转向 **x86-64**，现代系统级课程也已放弃老旧的 IA-32，统一聚焦于 **x86-64**。
-- **功耗墙与多核时代（2004 年之后）**：随着晶体管数量激增，单核处理器时钟频率（GHz）在达到数 GHz 后遭遇严重的**功耗与散热瓶颈**（芯片功耗逼近甚至超过百瓦量级，散热极为困难）。自 2004 年起，处理器设计重心从“盲目提高单核主频”转向**多核（Multi-core）**：在单块芯片上集成多个计算核心（Core），并搭配共享缓存（如 L3 Cache / LLC）、集成内存控制器（IMC）以及各类 I/O 接口。
+> In high-level languages (such as C), we are accustomed to expressing logic using variable names, data types, pointers, arrays, and arithmetic expressions. To the processor (CPU), however, a program is simply a sequence of byte-encoded instructions and data. Understanding machine-level programming is not about learning to hand-craft complex assembly code; rather, it is about seeing clearly **how high-level language constructs map to underlying hardware state**. Mastering this layer enables you to truly understand pointers, memory layout, compiler optimizations, debugging, and even the root causes of software vulnerabilities.
 
 ---
 
-## 二、 核心抽象：ISA 与微体系结构，以及程序员可见状态
+## 1. Why Study Machine-Level Programming? The Evolution and Context of x86
 
-### 2.1 指令集体系结构（ISA） vs. 微体系结构（Microarchitecture）
+### 1.1 Why Should We Care About Machine-Level Code?
 
-在深入指令之前，必须先厘清一对计算机体系结构中的核心概念：
+In modern software development, the vast majority of programs are translated from high-level languages by a compiler (such as `gcc`). Since the compiler generates low-level code for us, why bother learning machine-level programming?
+- **Breaking Open the "Black Box" of Abstraction**: Pointer dereferencing (`*p`), array indexing (`a[i]`), and function calls and returns in C all correspond to specific register operations, address calculations, and memory reads/writes under the hood. Only by reading assembly can you diagnose segmentation faults, out-of-bounds memory accesses, or surprising optimization behaviors without feeling helpless.
+- **Understanding the Compiler's Perspective**: A compiler translates high-level code into an equivalent—though not necessarily "literal"—sequence of low-level instructions. Understanding this mapping helps you write cleaner code that is easier for the compiler to optimize.
 
-| 维度 | 指令集体系结构（ISA） | 微体系结构（Microarchitecture） |
+### 1.2 Evolutionary Design: History and Characteristics of x86
+
+Most modern desktop, laptop, and server processors belong to the **x86 architecture** family. Many of its "quirks" and design details stem from decades of **backward compatibility and evolutionary design**:
+1. **Origin of the Name**: Intel initially released the 8086 (in 1978), followed by models such as the 80286, 80386, and 80486. Because all of these model numbers ended in `86`, the industry came to refer to the architecture collectively as **x86**.
+2. **The CISC Path and "English-Like" Historical Baggage**: x86 is a **Complex Instruction Set Computer (CISC)** architecture, featuring hundreds of instructions in a wide variety of formats (covering integer, floating-point, multimedia operations, etc.). Much like the English language—which accumulated irregular rules and exceptions over centuries of evolution—x86 was not designed from scratch for minimalist symmetry. Instead, it continuously layered new features while preserving compatibility with older ones. In practice, however, compilers for Linux programs typically use only a small subset of these instructions.
+3. **The Performance Battle with RISC**: In the 1980s, **Reduced Instruction Set Computer (RISC)** architectures emerged, advocating streamlined, uniform instructions that were easy to pipeline in hardware. While RISC held theoretical advantages, Intel leveraged its semiconductor manufacturing prowess and economies of scale to match or surpass many competitors in raw speed. Its relative weakness lay primarily in **low-power scenarios**—a key reason why mobile devices widely adopted **ARM** (originally Acorn RISC Machine, built on RISC principles and an IP-licensing business model).
+
+### 1.3 Key Milestones: From 16-Bit and 32-Bit to 64-Bit and the Multicore Era
+
+Understanding a few pivotal turning points in x86 history clarifies why today's registers and instructions look the way they do:
+- **8086 (1978)**: Intel's first 16-bit microprocessor, featuring a 1 MB address space. It served as the foundation for early IBM PCs and DOS.
+- **80386 (1985, IA-32)**: The first 32-bit x86 processor (known as **IA-32**, short for Intel Architecture, 32-bit). It introduced **flat addressing**, eliminating the cumbersome segmentation constraints of earlier chips and enabling personal computers to smoothly run modern operating systems like Unix and Linux.
+- **The 64-Bit Showdown: Itanium (IA-64) vs. x86-64 (AMD64)**:
+  - Around 2001, Intel partnered with HP to launch a brand-new 64-bit architecture called **Itanium (IA-64)**, hoping to leapfrog existing designs through aggressive hardware features and heavy reliance on compiler optimizations. However, its market adoption and backward compatibility fell short of expectations.
+  - In 2003, rival **AMD** took a more pragmatic, **evolutionary approach**: smoothly extending the existing 32-bit architecture to 64 bits. They introduced **x86-64** (also known as **AMD64**), which supported 64-bit programs while remaining natively compatible with legacy 32-bit code, sparing users from having to rewrite all their software.
+  - In 2004, Intel followed suit with its own compatible implementation, **EM64T** (later unified under the name Intel 64). Today, mainstream desktops, laptops, and servers have fully transitioned to **x86-64**, and modern systems courses have retired legacy IA-32 to focus exclusively on **x86-64**.
+- **The Power Wall and the Multicore Era (Post-2004)**: As transistor counts surged, single-core clock frequencies (GHz) hit a severe **power and thermal wall** after reaching several gigahertz (chip power consumption approached or exceeded 100 watts, making cooling extremely difficult). Starting around 2004, processor design shifted away from relentlessly pushing single-core clock speeds toward **multicore** architectures: integrating multiple processing cores onto a single chip alongside shared caches (such as L3 Cache / LLC), integrated memory controllers (IMCs), and various I/O interfaces.
+
+---
+
+## 2. Core Abstractions: ISA vs. Microarchitecture and Programmer-Visible State
+
+### 2.1 Instruction Set Architecture (ISA) vs. Microarchitecture
+
+Before diving into specific instructions, we must distinguish between two foundational concepts in computer architecture:
+
+| Dimension | Instruction Set Architecture (ISA) | Microarchitecture |
 | :--- | :--- | :--- |
-| **定义** | 汇编/机器码程序员需要了解的处理器抽象规范与接口 | ISA 在具体硬件电路层面的实现方式 |
-| **关注重点** | 寄存器有哪些、指令格式与语义、寻址方式、可见状态 | 流水线级数、乱序执行、缓存（Cache）容量与层级、时钟频率、功耗 |
-| **对谁可见** | 编译器作者、汇编程序员、逆向/调试人员 | 芯片硬件设计工程师 |
-| **典型例子** | x86-64、ARM、RISC-V | Intel Core i7 Broadwell、某款具体核心的缓存与主频设计 |
+| **Definition** | The abstract processor specification and interface that assembly/machine-code programmers need to understand | The specific hardware circuit-level implementation of an ISA |
+| **Primary Focus** | Available registers, instruction formats and semantics, addressing modes, and visible state | Pipeline depth, out-of-order execution, cache sizes and hierarchy, clock frequency, and power consumption |
+| **Visible To** | Compiler writers, assembly programmers, reverse engineers, and debuggers | Chip hardware design engineers |
+| **Typical Examples** | x86-64, ARM, RISC-V | Intel Core i7 Broadwell, or the cache and clock design of a specific core |
 
-**为什么要做这层划分？**
-如果硬件细节直接暴露给软件，每换一代芯片或调整缓存大小，软件就可能重写或失效。通过 **ISA** 这一契约层，编译器只需面向固定的指令集规范生成代码；芯片厂商则可以在不破坏 ISA 兼容性的前提下，自由改进微体系结构来提升性能或降低功耗。
+**Why maintain this separation?**
+If low-level hardware details were exposed directly to software, every new chip generation or cache adjustment could break existing programs or force rewrites. By establishing the **ISA** as a stable contract layer, compilers only need to target a fixed instruction set specification, while chipmakers remain free to innovate on the microarchitecture to boost performance or cut power consumption without breaking ISA compatibility.
 
-### 2.2 机器级程序员可见的硬件状态
+### 2.2 Hardware State Visible to the Machine-Level Programmer
 
-当你站在机器级视角观察程序执行时，CPU 与内存之间存在以下核心状态（注意：像硬件缓存的自动命中/缺失、虚拟内存到物理内存的页表映射，在 ISA 层面是 **透明/不可直接寻址** 的，它们在幕后自动工作以保证正确性与加速访问）：
+When viewing program execution from the machine level, the CPU and memory expose the following core state (note that mechanisms like automatic hardware cache hits/misses and page-table mappings from virtual to physical memory are **transparent / not directly addressable** at the ISA level; they operate behind the scenes to ensure correctness and accelerate access):
 
 ```text
 +-----------------------------------+           +---------------------------+
 |               CPU                 |           |          Memory           |
-|                                   |           |   (字节可寻址的逻辑数组)    |
+|                                   |           |  (Byte-addressable array) |
 |  +-----+    +-----------------+   | Addresses |                           |
-|  | RIP |    |    Registers    | --+---------->|  - 程序代码 (Code)         |
-|  | (PC)|    |  (16个64位通用)  |   |           |  - 用户数据 (Data)         |
-|  +-----+    +-----------------+   |<----------+  - 过程调用栈 (Stack)      |
+|  | RIP |    |    Registers    | --+---------->|  - Program Code (Code)    |
+|  | (PC)|    |  (16 x 64-bit)  |   |           |  - User Data (Data)       |
+|  +-----+    +-----------------+   |<----------+  - Call Stack (Stack)     |
 |                     Data          |           |                           |
 |             +-----------------+   |           +---------------------------+
 |             | Condition Codes |   |
-|             |    (条件码)      |   |
 |             +-----------------+   |
 +-----------------------------------+
 ```
 
-1. **程序计数器（Program Counter, PC）——在 x86-64 中称为 `%rip`**：保存内存中**下一条将要执行的指令**的地址。CPU 每执行一条指令，通常会更新 `%rip`（顺序推进或跳转到目标地址）。
-2. **寄存器文件（Register File）**：包含 16 个 64 位通用整数寄存器（此外还有用于浮点与向量计算的寄存器），用于暂存高频访问的程序数据或地址。与按数字地址访问的内存不同，寄存器通过**具名标识符**（如 `%rax`、`%rdi`）直接访问，读写速度极快。
-3. **条件码寄存器（Condition Codes）**：记录**最近一次算术或逻辑运算**的结果状态（例如结果是否为零、是否为负、是否发生进位或有符号溢出）。它们是实现条件分支（如 `if`、循环）的关键依据。
-4. **内存（Memory）**：在机器级视角下，可以逻辑地看作一个巨大的**字节可寻址数组（Byte-addressable array）**，存放指令代码、全局/静态/堆数据以及支持函数调用的**栈（Stack）**。
+1. **Program Counter (PC)—called `%rip` in x86-64**: Holds the memory address of the **next instruction to be executed**. As the CPU executes each instruction, it updates `%rip` (either advancing sequentially or jumping to a target address).
+2. **Register File**: Contains 16 general-purpose 64-bit integer registers (in addition to dedicated registers for floating-point and vector operations), used to temporarily store frequently accessed program data or addresses. Unlike memory—which is accessed via numerical addresses—registers are accessed directly via **named identifiers** (such as `%rax` and `%rdi`) and offer ultra-fast read/write speeds.
+3. **Condition Code Registers**: Record status information about the **most recent arithmetic or logical operation** (for example, whether the result was zero, negative, or caused a carry or signed overflow). They serve as the basis for implementing conditional branches (such as `if` statements and loops).
+4. **Memory**: From a machine-level perspective, memory can be viewed logically as a massive **byte-addressable array** storing executable machine instructions, global/static/heap data, and the runtime **stack** that supports procedure calls.
 
 ---
 
-## 三、 C 语言、汇编代码与机器码：编译链路与反汇编工具
+## 3. C Code, Assembly Code, and Machine Code: The Compilation Pipeline and Disassemblers
 
-### 3.1 机器码与汇编代码的关系
+### 3.1 Relationship Between Machine Code and Assembly Code
 
-- **机器码（Machine Code / 目标代码）**：处理器实际读取并执行的**二进制字节序列**。在 x86-64 中，不同指令的长度并不固定，短的只有 1 个字节，长的可达 15 个字节。
-- **汇编代码（Assembly Code）**：机器码的**人类可读文本表示**。汇编指令与机器指令之间存在近乎一一对应的映射关系；早期程序员直接编写汇编，如今则主要由编译器自动生成。
+- **Machine Code (Object Code)**: The raw **sequence of binary bytes** actually fetched and executed by the processor. In x86-64, instruction lengths are variable, ranging from as short as 1 byte to as long as 15 bytes.
+- **Assembly Code**: The **human-readable textual representation** of machine code. There is a nearly one-to-one mapping between assembly instructions and machine instructions. Early programmers wrote assembly by hand; today, it is almost exclusively generated automatically by compilers.
 
-### 3.2 从 C 源码到可执行程序的完整过程
+### 3.2 End-to-End Pipeline from C Source to Executable
 
-一个 C 语言程序通常由多个源文件（如 `p1.c`、`p2.c`）组成，还可能调用标准库或第三方库。将其变成可执行文件 `p`，需要经过以下阶段：
+A C program typically consists of multiple source files (such as `p1.c` and `p2.c`) and may call standard or third-party libraries. Turning them into an executable file `p` involves the following stages:
 
 ```text
-C 源码 (p1.c, p2.c)
+C Source Code (p1.c, p2.c)
        │
-       ▼  编译器 (gcc -Og -S)
-汇编代码 (p1.s, p2.s)   ──▶ 文本形式的指令序列（含伪指令/符号信息）
+       ▼  Compiler (gcc -Og -S)
+Assembly Code (p1.s, p2.s)        ──▶ Textual instruction sequence (with directives & symbol info)
        │
-       ▼  汇编器 (gcc 或 as)
-可重定位目标文件 (p1.o, p2.o) ──▶ 指令编码为二进制字节，但跨文件符号引用尚未最终绑定
+       ▼  Assembler (gcc or as)
+Relocatable Object Files (p1.o, p2.o) ──▶ Binary-encoded instructions; cross-file symbols unresolved
        │
-       ▼  链接器 (gcc 或 ld)  ◀── 静态库 (.a) / 动态库链接信息
-可执行程序 (p)        ──▶ 合并目标文件与库代码，解析地址/符号引用（部分动态库在程序启动/运行时加载）
+       ▼  Linker (gcc or ld)      ◀── Static libraries (.a) / Dynamic library link info
+Executable Program (p)            ──▶ Merges object files & library code, resolves addresses/symbols
+                                      (some dynamic libraries are loaded at startup or runtime)
 ```
 
-**为什么教学与实验常使用 `gcc -Og`？**
-- 若不指定优化选项（默认 `-O0`），编译器会生成大量冗余的内存读写，代码冗长乏味；
-- 若使用高强度优化（如 `-O2`、`-O3`），现代编译器会进行激进的代码重排、内联甚至循环变换，导致生成的汇编与原始 C 逻辑差异很大，初学者容易迷失；
-- **`-Og`**（Optimize for debugging）是较新版本 GCC 提供的优化级别：它在保持代码可读性与结构清晰的同时，施加合理的基础优化，非常适合学习 C 与汇编的对应关系。
-- 此外，**运行环境与目标架构必须一致**（例如课程实验环境如 Linux x86-64 服务器）：不同操作系统、不同架构或不同 GCC 版本/参数生成的汇编细节可能差异显著。
+**Why do courses and labs commonly use `gcc -Og`?**
+- Without optimization flags (default `-O0`), the compiler generates large amounts of redundant memory reads and writes, producing verbose, tedious code.
+- With aggressive optimizations (such as `-O2` or `-O3`), modern compilers perform heavy code reordering, function inlining, and loop transformations, making the generated assembly diverge sharply from the original C logic and easy for beginners to get lost in.
+- **`-Og`** (Optimize for debugging) is an optimization level provided by modern versions of GCC: it applies reasonable baseline optimizations while keeping the code structure clean and readable, making it ideal for studying the correspondence between C and assembly.
+- Additionally, **the runtime environment and target architecture must match** (e.g., a Linux x86-64 server environment): different operating systems, architectures, or GCC versions/flags can produce noticeably different assembly details.
 
-### 3.3 汇编语言眼中的“数据类型”与“操作”
+### 3.3 "Data Types" and "Operations" in the Eyes of Assembly
 
-C 语言是一门带丰富类型系统的语言，但汇编层面的世界要朴素得多：
-- **数据值**：汇编中只有 **1、2、4 或 8 字节的整数**，以及 **4、8 或 10 字节的浮点数**。在机器级表示中，**整数本身不携带“有符号”或“无符号”的类型标签**（区别主要体现在后续使用哪条运算或跳转指令去解释这些位）；**指针（地址）本质上也是一个无类型的整数**，存放在寄存器或内存中。
-- **聚合类型**：**数组（Array）和结构体（Struct）在机器级并不作为原生类型存在**，而是由编译器在内存中分配一段连续的字节区域，再通过地址计算与偏移量来模拟访问。
-- **指令粒度**：单条机器指令通常只做一件非常具体的小事（如搬运数据、做一次加减乘或位运算、修改控制流跳转），复杂逻辑需要多条指令协作完成。
+While C features a rich type system, the world at the assembly level is far simpler:
+- **Data Values**: Assembly recognizes only **1-, 2-, 4-, or 8-byte integers**, and **4-, 8-, or 10-byte floating-point numbers**. In machine representation, **integers carry no inherent "signed" or "unsigned" type tag** (the distinction arises from which arithmetic or branch instruction is later used to interpret those bits). **Pointers (addresses) are essentially untyped integers** stored in registers or memory.
+- **Aggregate Types**: **Arrays and structs do not exist as native types at the machine level.** Instead, the compiler allocates a contiguous block of bytes in memory and simulates element or field access through address arithmetic and offsets.
+- **Instruction Granularity**: A single machine instruction typically performs one small, concrete task (such as moving data, performing an addition/multiplication/bitwise operation, or altering control flow). Complex logic is achieved by combining multiple instructions.
 
-### 3.4 逆向观察利器：`objdump` 与 `gdb`
+### 3.4 Reverse-Engineering Tools: `objdump` and `gdb`
 
-即使没有 `.c` 源码甚至没有 `.s` 汇编文件，只要拿到二进制目标文件（`.o`）或可执行文件，就可以使用 **反汇编器（Disassembler）** 将二进制字节流逆向还原为文本形式的汇编指令：
-- **`objdump -d <文件>`**：反汇编可执行文件或目标文件中的代码段，展示每条指令的内存地址、原始十六进制机器字节以及对应的汇编助记符。
-- **`gdb <可执行文件>`**：强大的调试器，支持单步执行、查看寄存器与内存状态；在 `gdb` 中可使用 `disassemble <函数名>` 反汇编指定函数，或使用 `x/<N>bx <地址/符号>` 以十六进制查看从某处开始的 `N` 个字节（`b` 表示单字节、`x` 表示十六进制格式，例如 `x/16bx main`）。
+Even without `.c` source files or `.s` assembly files, as long as you have a binary object file (`.o`) or an executable, you can use a **disassembler** to translate the binary byte stream back into readable assembly instructions:
+- **`objdump -d <file>`**: Disassembles the code sections of an executable or object file, displaying each instruction's memory address, raw hexadecimal machine bytes, and corresponding assembly mnemonic.
+- **`gdb <executable>`**: A powerful debugger supporting single-step execution and inspection of registers and memory. Inside `gdb`, you can run `disassemble <function_name>` to disassemble a specific function, or use `x/<N>bx <address_or_symbol>` to examine `N` bytes in hexadecimal starting from a given location (`b` stands for byte, `x` stands for hex format—for example, `x/16bx main`).
 
-> **重要提醒**：编译与汇编过程中，源代码中的**变量名**等高级语义信息在机器指令层面已经丢失（除非额外保留调试信息供调试器使用）；在机器码与反汇编视角下，数据只存在于特定的寄存器或内存地址中。
+> **Important Reminder**: During compilation and assembly, high-level semantic metadata such as **variable names** from the source code are stripped away at the machine-instruction level (unless extra debugging symbols are retained for a debugger). From the perspective of machine code and disassembly, data exists solely inside specific registers or memory addresses.
 
 ---
 
-## 四、 x86-64 整数寄存器与 `movq` 数据移动指令
+## 4. x86-64 Integer Registers and the `movq` Data Movement Instruction
 
-### 4.1 16 个 64 位通用整数寄存器
+### 4.1 The 16 General-Purpose 64-Bit Integer Registers
 
-x86-64 提供了 **16 个 64 位通用整数寄存器**，可用于存放整数或指针：
-- **具名寄存器（8 个，继承并扩展自早期架构）**：`%rax`、`%rbx`、`%rcx`、`%rdx`、`%rsi`、`%rdi`、`%rsp`、`%rbp`。
-  - 历史上这些名字曾对应特定用途（如累加器、计数器、基址、源/目的变址、栈指针、帧指针等）；如今在 x86-64 下，大多数通用寄存器都可灵活用于存放程序数据，但 **`%rsp` 具有特殊的栈指针用途**，不能随意当作普通临时数据寄存器乱用；部分指令或调用约定也会对特定寄存器有惯例要求。
-- **编号寄存器（8 个，x86-64 新增）**：`%r8`、`%r9`、`%r10`、`%r11`、`%r12`、`%r13`、`%r14`、`%r15`。将通用寄存器数量从 IA-32 的 8 个扩充到 16 个，显著缓解了寄存器紧张、减少了频繁读写内存的开销。
+x86-64 provides **16 general-purpose 64-bit integer registers** capable of holding either integers or pointers:
+- **Named Registers (8 registers, inherited and extended from earlier architectures)**: `%rax`, `%rbx`, `%rcx`, `%rdx`, `%rsi`, `%rdi`, `%rsp`, and `%rbp`.
+  - Historically, these names corresponded to specific roles (such as accumulator, counter, base, source/destination index, stack pointer, and frame pointer). Today on x86-64, most general-purpose registers can be used flexibly to hold program data, **with the crucial exception of `%rsp`, which serves specifically as the stack pointer** and must not be casually used as an arbitrary scratch register. Certain instructions and calling conventions also assign conventional roles to specific registers.
+- **Numbered Registers (8 registers, added in x86-64)**: `%r8`, `%r9`, `%r10`, `%r11`, `%r12`, `%r13`, `%r14`, and `%r15`. Expanding the general-purpose register set from IA-32's 8 registers to 16 dramatically reduces register pressure and minimizes costly memory reads and writes.
 
-**如何访问寄存器的不同位宽？**
-为了兼容早期的 16 位（8086）和 32 位（IA-32）代码，x86-64 允许访问寄存器的低位部分：
-- 以 **`%r`** 开头（如 `%rax`、`%r8`）：完整的 **64 位**（8 字节，称为一个 **四字 Quad word**）。
-- 以 **`%e`** 开头（针对原有 8 个寄存器，如 `%eax`）：低 **32 位**（4 字节，称为一个 **双字 Double word / Long word**）。
-- 以 **`d`** 结尾（针对 `%r8`–`%r15`，如 `%r8d`）：低 **32 位**（4 字节）。
-- 此外还存在低 **16 位**（2 字节，**字 Word**，如 `%ax`）和低 **8 位**（1 字节，**字节 Byte**，如 `%al`）的访问方式。
+**How do we access different bit widths of a register?**
+To maintain compatibility with legacy 16-bit (8086) and 32-bit (IA-32) code, x86-64 allows instructions to access the lower-order portions of each register:
+- Starting with **`%r`** (e.g., `%rax`, `%r8`): The full **64 bits** (8 bytes, known as a **Quad word**).
+- Starting with **`%e`** (for the original 8 registers, e.g., `%eax`): The lower **32 bits** (4 bytes, known as a **Double word** or **Long word**).
+- Ending with **`d`** (for `%r8`–`%r15`, e.g., `%r8d`): The lower **32 bits** (4 bytes).
+- Lower **16-bit** (2 bytes, **Word**, e.g., `%ax` for original registers, or `%r8w`–`%r15w` for numbered registers) and lower **8-bit** (1 byte, **Byte**, e.g., `%al` for `%rax`, `%bl` for `%rbx`, or `%r8b`–`%r15b` for numbered registers) sub-registers also exist.
 
-### 4.2 数据搬运指令：`movq`
+### 4.2 Data Movement Instruction: `movq`
 
-在 AT&T 汇编语法中，数据移动指令的后缀常用来标明操作数宽度（`q` 代表 **Quad word**，即 **8 字节 / 64 位**）。`movq` 的基本格式为：
+In AT&T assembly syntax, instruction suffixes indicate operand width (`q` stands for **Quad word**, i.e., **8 bytes / 64 bits**). The basic syntax of `movq` is:
 
 ```asm
-movq Source, Dest    # 将 Source 的 8 字节数据复制到 Dest
+movq Source, Dest    # Copy 8 bytes of data from Source to Dest
 ```
 
-**操作数的三种类型：**
-1. **立即数（Immediate）**：写在指令中的常数值，语法上以 **`$`** 开头，例如 `$-533`、`$0x400`。编码时通常占 1、2 或 4 字节，最终扩展为对应宽度参与操作。
-2. **寄存器（Register）**：上述 16 个 64 位寄存器之一（如 `%rax`、`%r13`）。
-3. **内存（Memory）**：以某个寄存器给出的地址为起点，连续读取或写入的 8 字节内存单元（最简形式如 `(%rax)`，表示内存地址由 `%rax` 的值给出）。
+**Three Types of Operands:**
+1. **Immediate**: Constant values written directly into the instruction, prefixed with **`$`** in AT&T syntax (e.g., `$-533`, `$0x400`). They are encoded using 1, 2, or 4 bytes and sign-extended to the target width during execution.
+2. **Register**: One of the 16 64-bit registers listed above (e.g., `%rax`, `%r13`).
+3. **Memory**: A contiguous 8-byte block of memory read from or written to an address specified by a register expression (in its simplest form, `(%rax)` indicates the memory location whose address is stored in `%rax`).
 
-**`movq` 的合法组合与核心限制：**
-若按“源（立即数/寄存器/内存）”与“目的（寄存器/内存）”各 3 种做全排列共有 $3 \times 3 = 9$ 种组合；排除“目的为立即数（3 种）”和“内存到内存（1 种）”后，实际合法的只有 **5 种**：
+**Valid `movq` Combinations and Key Restrictions:**
+Pairing 3 source types (Immediate, Register, Memory) with 3 destination types yields $3 \times 3 = 9$ theoretical combinations. Eliminating cases where the destination is an Immediate (3 cases) and direct Memory-to-Memory transfers (1 case) leaves **5 legal combinations**:
 
-| 源操作数 (`Source`) | 目的操作数 (`Dest`) | 语义说明 | 对应的 C 语言直觉类比 |
+| Source Operand (`Source`) | Destination Operand (`Dest`) | Semantics | Intuitive C Equivalent |
 | :--- | :--- | :--- | :--- |
-| 立即数 (`Imm`) | 寄存器 (`Reg`) | 将常量写入寄存器 | `temp = 0x4;` |
-| 立即数 (`Imm`) | 内存 (`Mem`) | 将常量写入指定内存地址 | `*p = -147;` |
-| 寄存器 (`Reg`) | 寄存器 (`Reg`) | 将一个寄存器的值复制到另一个寄存器 | `temp2 = temp1;` |
-| 寄存器 (`Reg`) | 内存 (`Mem`) | 将寄存器值存入内存（写内存） | `*p = temp;` |
-| 内存 (`Mem`) | 寄存器 (`Reg`) | 从内存读取值到寄存器（读内存） | `temp = *p;` |
+| Immediate (`Imm`) | Register (`Reg`) | Write a constant into a register | `temp = 0x4;` |
+| Immediate (`Imm`) | Memory (`Mem`) | Write a constant into a memory location | `*p = -147;` |
+| Register (`Reg`) | Register (`Reg`) | Copy a value from one register to another | `temp2 = temp1;` |
+| Register (`Reg`) | Memory (`Mem`) | Store a register value to memory (memory write) | `*p = temp;` |
+| Memory (`Mem`) | Register (`Reg`) | Load a value from memory into a register (memory read) | `temp = *p;` |
 
-> **关键限制：一条 `movq` 指令不能直接将内存复制到内存（`Mem -> Mem` 非法）。**
-> 原因在于硬件设计与总线/端口实现简化：如果源和目的都是内存，需要两次访存与临时暂存。因此，遇到内存到内存的数据转移，编译器会拆分成 **两条指令**：先用 `movq` 从源内存读入寄存器，再用 `movq` 从该寄存器写入目标内存。（同理，常量也不能作为写入目标。）
+> **Key Restriction: A single `movq` instruction cannot copy directly from memory to memory (`Mem -> Mem` is illegal).**
+> This restriction simplifies hardware design, bus routing, and memory port usage: allowing both operands to reference memory would require two separate memory accesses and internal temporary buffering within a single instruction. Consequently, when moving data from one memory location to another, the compiler splits the operation into **two instructions**: first using `movq` to load the value from source memory into a register, and then using a second `movq` to store it from that register into destination memory. (Likewise, a constant immediate can never serve as a destination.)
 
 ---
 
-## 五、 内存寻址模式与 `swap` 实例剖析
+## 5. Memory Addressing Modes and a Deep Dive into `swap`
 
-### 5.1 通用寻址公式：`D(Rb, Ri, S)`
+### 5.1 General Addressing Formula: `D(Rb, Ri, S)`
 
-当操作数涉及内存时，x86-64 支持一套灵活的寻址计算规则，完整通用格式为：
+When an operand references memory, x86-64 supports a flexible address-computation mechanism whose most general form is:
 
 $$D(R_b, R_i, S)$$
 
-它计算出的 **有效地址（Effective Address）** 为：
+This computes the **Effective Address** as:
 
-$$\text{有效地址} = \text{Reg}[R_b] + S \times \text{Reg}[R_i] + D$$
+$$\text{Effective Address} = \text{Reg}[R_b] + S \cdot \text{Reg}[R_i] + D$$
 
-各组成部分的规则如下：
-- **$D$（Displacement，位移/偏移量）**：常数偏移（可为正、负或零，编码为 1、2 或 4 字节）。
-- **$R_b$（Base register，基址寄存器）**：16 个整数寄存器中的任意一个，通常表示某段内存区域或数组的起始地址。
-- **$R_i$（Index register，索引寄存器）**：除 **`%rsp`** 之外的任意整数寄存器，常用于表示数组下标或偏移索引。
-- **$S$（Scale，缩放因子）**：只能取 **`1`、`2`、`4` 或 `8`**。
+The rules for each component are as follows:
+- **$D$ (Displacement)**: A constant offset (positive, negative, or zero), encoded as 1, 2, or 4 bytes.
+- **$R_b$ (Base register)**: Any of the 16 integer registers, typically holding the starting address of a memory region or array.
+- **$R_i$ (Index register)**: Any integer register **except `%rsp`**, commonly used to hold an array index or element offset.
+- **$S$ (Scale factor)**: Must be **`1`**, **`2`**, **`4`**, or **`8`**.
 
-**为什么缩放因子 $S$ 只能是 1、2、4、8？**
-这正是为了契合常见基本数据类型的字节大小：1 字节（如 `char`）、2 字节（如 `short`）、4 字节（如 `int` / `float`）、8 字节（如 `long` / `double` / 指针）。在访问元素类型为 $S$ 字节的数组时，下标乘以 $S$ 就能直接得到字节级偏移量，无需额外写乘法指令。
+**Why is the scale factor $S$ restricted to 1, 2, 4, or 8?**
+These values correspond directly to the byte sizes of standard primitive data types: 1 byte (`char`), 2 bytes (`short`), 4 bytes (`int` / `float`), and 8 bytes (`long` / `double` / pointers). When indexing into an array whose elements are $S$ bytes wide, multiplying the index by $S$ immediately yields the exact byte offset without requiring a separate multiplication instruction.
 
-### 5.2 常见简写形式与计算示例
+### 5.2 Common Shorthand Forms and Examples
 
-当某些部分缺省时，汇编器会按默认值（寄存器视为 0，位移视为 0，比例因子视为 1）处理，形成常见的简写形式：
-- **`(R)`**：等价于 `0(R, , 1)`，有效地址为 $\text{Reg}[R]$（常用于 C 指针解引用 `*p`）。
-- **`D(R)`**：等价于 `D(R, , 1)`，有效地址为 $\text{Reg}[R] + D$（基址加固定偏移，常用于访问结构体字段或栈帧槽位）。
-- **`(Rb, Ri)`**：等价于 `0(Rb, Ri, 1)`，有效地址为 $\text{Reg}[R_b] + \text{Reg}[R_i]$。
-- **`(Rb, Ri, S)`**：等价于 `0(Rb, Ri, S)`，有效地址为 $\text{Reg}[R_b] + S \times \text{Reg}[R_i]$。
+When components are omitted, the assembler treats missing registers as 0, a missing displacement as 0, and a missing scale factor as 1, giving rise to several common shorthand forms:
+- **`(R)`**: Equivalent to `0(R, , 1)`, giving an effective address of $\text{Reg}[R]$ (commonly used for C pointer dereferencing, `*p`).
+- **`D(R)`**: Equivalent to `D(R, , 1)`, giving an effective address of $\text{Reg}[R] + D$ (base plus fixed offset, commonly used for accessing struct fields or stack frame slots).
+- **`(Rb, Ri)`**: Equivalent to `0(Rb, Ri, 1)`, giving an effective address of $\text{Reg}[R_b] + \text{Reg}[R_i]$.
+- **`(Rb, Ri, S)`**: Equivalent to `0(Rb, Ri, S)`, giving an effective address of $\text{Reg}[R_b] + S \times \text{Reg}[R_i]$.
 
-假设某时刻寄存器 `%rdx = 0xf000`、`%rcx = 0x0100`，则：
+Suppose at a given moment `%rdx = 0xf000` and `%rcx = 0x0100`. Then:
 - `0x8(%rdx)` $\rightarrow$ `0xf000 + 0x8 = 0xf008`
 - `(%rdx,%rcx)` $\rightarrow$ `0xf000 + 0x0100 = 0xf100`
 - `(%rdx,%rcx,4)` $\rightarrow$ `0xf000 + 4 * 0x0100 = 0xf400`
 - `0x80(,%rdx,2)` $\rightarrow$ `2 * 0xf000 + 0x80 = 0x1e080`
 
-### 5.3 完整案例：用 `movq` 实现 `swap` 函数
+### 5.3 Complete Walkthrough: Implementing `swap` with `movq`
 
-看下面这段交换两个 `long`（8 字节）指针所指值的 C 代码：
+Consider the following C function that swaps the values pointed to by two `long` (8-byte) pointers:
 
 ```c
 void swap(long *xp, long *yp) {
@@ -215,98 +215,98 @@ void swap(long *xp, long *yp) {
 }
 ```
 
-在 x86-64 函数调用约定下，前两个整型/指针参数依次传入 **`%rdi`**（对应 `xp`）和 **`%rsi`**（对应 `yp`）。编译器生成的汇编可能如下：
+Under the x86-64 calling convention, the first two integer/pointer arguments are passed in **`%rdi`** (corresponding to `xp`) and **`%rsi`** (corresponding to `yp`). The compiler generates the following assembly:
 
 ```asm
 swap:
-    movq (%rdi), %rax    # t0 = *xp （从 %rdi 指向的内存读 8 字节到 %rax）
-    movq (%rsi), %rdx    # t1 = *yp （从 %rsi 指向的内存读 8 字节到 %rdx）
-    movq %rdx, (%rdi)    # *xp = t1 （将 %rdx 的值写回 %rdi 指向的内存）
-    movq %rax, (%rsi)    # *yp = t0 （将 %rax 的值写回 %rsi 指向的内存）
-    ret                  # 从过程返回
+    movq (%rdi), %rax    # t0 = *xp (read 8 bytes from memory at %rdi into %rax)
+    movq (%rsi), %rdx    # t1 = *yp (read 8 bytes from memory at %rsi into %rdx)
+    movq %rdx, (%rdi)    # *xp = t1 (write %rdx back to memory at %rdi)
+    movq %rax, (%rsi)    # *yp = t0 (write %rax back to memory at %rsi)
+    ret                  # Return from procedure
 ```
 
-**逐步跟踪执行过程（动机与因果）：**
-假设调用前 `%rdi = 0x120`、`%rsi = 0x100`，内存地址 `0x120` 处存有 `123`，内存地址 `0x100` 处存有 `456`：
-1. `movq (%rdi), %rax`：读取地址 `0x120` 的值 `123`，存入临时寄存器 `%rax`。
-2. `movq (%rsi), %rdx`：读取地址 `0x100` 的值 `456`，存入临时寄存器 `%rdx`。**为什么必须先读出两个值再写回？** 如果直接把 `456` 写回 `0x120` 之前不先保存 `123`，原值就会被覆盖丢失。
-3. `movq %rdx, (%rdi)`：将 `456` 写入地址 `0x120`（此时 `0x120` 为 `456`，`0x100` 仍为 `456`）。
-4. `movq %rax, (%rsi)`：将 `123` 写入地址 `0x100`（此时 `0x120` 为 `456`，`0x100` 为 `123`，交换完成）。
-5. `ret`：返回调用者。
+**Step-by-Step Execution Trace (Motivation & Cause-and-Effect):**
+Suppose before the call, `%rdi = 0x120`, `%rsi = 0x100`, memory address `0x120` holds `123`, and memory address `0x100` holds `456`:
+1. `movq (%rdi), %rax`: Reads `123` from address `0x120` and stores it in temporary register `%rax`.
+2. `movq (%rsi), %rdx`: Reads `456` from address `0x100` and stores it in temporary register `%rdx`. **Why must both values be read before writing either back?** If we wrote `456` directly into `0x120` without first saving `123`, the original value would be overwritten and lost.
+3. `movq %rdx, (%rdi)`: Writes `456` into address `0x120` (now `0x120` holds `456`, and `0x100` still holds `456`).
+4. `movq %rax, (%rsi)`: Writes `123` into address `0x100` (now `0x120` holds `456`, and `0x100` holds `123`—swap complete).
+5. `ret`: Returns control to the caller.
 
 ---
 
-## 六、 `leaq` 指令：既能算地址，也能做“花式算术”
+## 6. The `leaq` Instruction: Computing Addresses and "Clever Arithmetic"
 
-### 6.1 `leaq` 的真实行为：只算地址，不读内存
+### 6.1 What `leaq` Actually Does: Computes an Address Without Reading Memory
 
-很多初学者第一次看到 `leaq`（Load Effective Address, Quad word）时会把它和 `movq` 混淆。它的语法形式看起来和 `movq` 很像：
+Many beginners confuse `leaq` (Load Effective Address, Quad word) with `movq` when they first see it, because its syntax looks deceptively similar:
 
 ```asm
-leaq Src, Dst    # Src 是内存寻址表达式，Dst 必须是寄存器
+leaq Src, Dst    # Src is a memory addressing expression; Dst must be a register
 ```
 
-但它的**实际语义**是：**计算 `Src` 表达式所表示的内存地址，并将该计算结果直接存入 `Dst` 寄存器——绝不会去访问该内存地址去读取里面的数据**。
-- 对比记忆：`movq (%rdi), %rax` 是“去 `%rdi` 指向的内存里拿数据”；而 `leaq 7(%rdi), %rax` 是“算出 `%rdi + 7` 这个数字（地址）放进 `%rax`，不去碰内存 `0x...` 里的内容”。
+However, its **actual semantics** are: **compute the effective address specified by the `Src` expression and store that computed value directly into `Dst`—without ever accessing memory at that address**.
+- **Mental Model Contrast**: `movq (%rdi), %rax` means *"go to the memory address in `%rdi` and fetch the data stored there."* By contrast, `leaq 7(%rdi), %rax` means *"calculate the number `%rdi + 7` and put that result into `%rax`—do not touch memory."*
 
-### 6.2 两大核心用途
+### 6.2 Two Primary Use Cases
 
-1. **计算地址**：对应 C 语言中取地址的操作（例如计算指针或数组元素地址 `&x[i]`，若 `%rdi` 存基址 `x`、`%rsi` 存下标 `i`、元素为 8 字节 `long`，`leaq (%rdi,%rsi,8), %rax` 就能直接算出 `&x[i]`）。
-2. **编译器用来做快速算术运算**：由于地址计算硬件本身就能完成 `基址 + 比例因子 * 索引 + 位移` 的组合运算，编译器常利用 `leaq` 搭配移位等指令，实现形如 $x + k \times y$（$k \in \{1, 2, 4, 8\}$）或乘以特定常数的算术计算，省去耗时更高的乘法指令。
+1. **Computing Addresses**: Corresponds to taking an address in C (such as computing a pointer or array element address `&x[i]`). If `%rdi` holds the base address `x`, `%rsi` holds index `i`, and elements are 8-byte `long`s, `leaq (%rdi,%rsi,8), %rax` computes `&x[i]` in a single instruction.
+2. **Compiler-Generated Fast Arithmetic**: Because the address-generation hardware already supports computing `Base + Scale * Index + Displacement`, compilers frequently repurpose `leaq`—often paired with bit shifts—to compute linear expressions of the form $x + k \times y$ ($k \in \{1, 2, 4, 8\}$) or multiplication by small constants, avoiding slower integer multiplication instructions.
 
-**示例：`m12` 函数（计算 $x \times 12$）**
+**Example: The `m12` Function (Computing $x \times 12$)**
 ```c
 long m12(long x) {
     return x * 12;
 }
 ```
-参数 `x` 传入 `%rdi`，编译器可生成：
+With argument `x` passed in `%rdi`, the compiler can generate:
 ```asm
 leaq (%rdi,%rdi,2), %rax    # %rax = x + 2*x = 3*x
 salq $2, %rax               # %rax = (3*x) << 2 = (3*x) * 4 = 12*x
 ```
-这里先用 `leaq` 算出 $3x$，再用算术左移 `salq $2` 乘以 $4$，巧妙得到 $12x$。
+Here, the compiler uses `leaq` to compute $3x$ and then uses an arithmetic left shift (`salq $2`) to multiply by $4$, neatly producing $12x$.
 
 ---
 
-## 七、 算术与逻辑指令及综合案例
+## 7. Arithmetic and Logical Instructions & A Comprehensive Example
 
-### 7.1 双操作数指令：顺序与“就地更新”
+### 7.1 Two-Operand Instructions: Operand Order and "In-Place" Updates
 
-大多数双操作数算术与逻辑指令的形式为：
+Most two-operand arithmetic and logical instructions follow the format:
 
 ```asm
 op Src, Dest
 ```
 
-初学者必须牢记两个规则：
-1. **操作数顺序**：第一个是源（`Src`），第二个是目的（`Dest`）。
-2. **目的同时充当源（`Dest = Dest op Src`）**：这与 C 语言中的复合赋值运算符（如 `x += y`）逻辑一致，但**操作数书写顺序与常见直觉相反**。
+Beginners must keep two essential rules in mind:
+1. **Operand Order**: The first operand is the source (`Src`), and the second operand is the destination (`Dest`).
+2. **Destination Also Acts as a Source (`Dest = Dest op Src`)**: This mirrors C's compound assignment operators (such as `x += y`), though **the written order of operands is the reverse of everyday intuition**.
 
-常见双操作数指令包括：
-- **算术与移位**：
-  - `addq Src, Dest`：$\text{Dest} \leftarrow \text{Dest} + \text{Src}$
-  - `subq Src, Dest`：$\text{Dest} \leftarrow \text{Dest} - \text{Src}$（注意是被减数减减数：`Dest` 减去 `Src`）
-  - `imulq Src, Dest`：$\text{Dest} \leftarrow \text{Dest} \times \text{Src}$（整数乘法）
-  - `salq Src, Dest`（或 `shlq`）：算术左移（$\text{Dest} \leftarrow \text{Dest} \ll \text{Src}$），低位补 0；左移 $k$ 位等价于乘以 $2^k$。
-  - `sarq Src, Dest`：算术右移（$\text{Dest} \leftarrow \text{Dest} \gg \text{Src}$），高位补符号位（保留符号，常用于有符号数除以 $2^k$ 的近似；注意算术右移对负数向 $-\infty$ 取整，与 C 语言中向零取整的 `/` 运算在负数场景下略有差异）。
-  - `shrq Src, Dest`：逻辑右移（$\text{Dest} \leftarrow \text{Dest} \gg \text{Src}$），高位补 0（常用于无符号数除以 $2^k$）。
-- **按位逻辑运算**：
-  - `xorq Src, Dest`：按位异或（$\text{Dest} \leftarrow \text{Dest} \oplus \text{Src}$）
-  - `andq Src, Dest`：按位与（$\text{Dest} \leftarrow \text{Dest} \ \& \ \text{Src}$）
-  - `orq Src, Dest`：按位或（$\text{Dest} \leftarrow \text{Dest} \mid \text{Src}$）
+Common two-operand instructions include:
+- **Arithmetic and Shifts**:
+  - `addq Src, Dest`: $\text{Dest} \leftarrow \text{Dest} + \text{Src}$
+  - `subq Src, Dest`: $\text{Dest} \leftarrow \text{Dest} - \text{Src}$ (note the order: `Src` is subtracted from `Dest`)
+  - `imulq Src, Dest`: $\text{Dest} \leftarrow \text{Dest} \times \text{Src}$ (signed/unsigned integer multiplication)
+  - `salq Src, Dest` (or `shlq`): Left shift ($\text{Dest} \leftarrow \text{Dest} \ll \text{Src}$; arithmetic and logical left shifts are identical and fill vacated low bits with 0); shifting left by $k$ bits is equivalent to multiplying by $2^k$.
+  - `sarq Src, Dest`: Arithmetic right shift ($\text{Dest} \leftarrow \text{Dest} \gg \text{Src}$), replicating the sign bit into vacated high bits (preserves sign; commonly used to approximate division by $2^k$ for signed integers, though note that arithmetic right shift rounds toward $-\infty$ for negative numbers, whereas C's `/` operator truncates toward zero).
+  - `shrq Src, Dest`: Logical right shift ($\text{Dest} \leftarrow \text{Dest} \gg \text{Src}$), filling vacated high bits with 0 (used for unsigned division by $2^k$).
+- **Bitwise Logical Operations**:
+  - `xorq Src, Dest`: Bitwise XOR ($\text{Dest} \leftarrow \text{Dest} \oplus \text{Src}$)
+  - `andq Src, Dest`: Bitwise AND ($\text{Dest} \leftarrow \text{Dest} \ \& \ \text{Src}$)
+  - `orq Src, Dest`: Bitwise OR ($\text{Dest} \leftarrow \text{Dest} \mid \text{Src}$)
 
-### 7.2 单操作数指令
+### 7.2 One-Operand Instructions
 
-单操作数指令只作用于一个目标操作数（寄存器或内存），完成 `Dest = op(Dest)`：
-- `incq Dest`：自增 1（$\text{Dest} \leftarrow \text{Dest} + 1$）
-- `decq Dest`：自减 1（$\text{Dest} \leftarrow \text{Dest} - 1$）
-- `negq Dest`：算术取负（$\text{Dest} \leftarrow -\text{Dest}$）
-- `notq Dest`：按位取反（$\text{Dest} \leftarrow \sim\text{Dest}$）
+One-operand instructions operate on a single destination operand (a register or memory location), performing `Dest = op(Dest)`:
+- `incq Dest`: Increment by 1 ($\text{Dest} \leftarrow \text{Dest} + 1$)
+- `decq Dest`: Decrement by 1 ($\text{Dest} \leftarrow \text{Dest} - 1$)
+- `negq Dest`: Arithmetic negation ($\text{Dest} \leftarrow -\text{Dest}$)
+- `notq Dest`: Bitwise complement ($\text{Dest} \leftarrow \sim\text{Dest}$)
 
-### 7.3 综合案例：`arith` 表达式的翻译与优化思路
+### 7.3 Comprehensive Case Study: Translating and Optimizing `arith`
 
-考察以下 C 函数（假设参数 `x`、`y`、`z` 分别在 `%rdi`、`%rsi`、`%rdx` 中，返回值放在 `%rax` 中）：
+Examine the following C function (assuming arguments `x`, `y`, and `z` arrive in `%rdi`, `%rsi`, and `%rdx`, respectively, and the return value is placed in `%rax`):
 
 ```c
 long arith(long x, long y, long z) {
@@ -320,39 +320,39 @@ long arith(long x, long y, long z) {
 }
 ```
 
-在 `gcc -Og` 下，编译器可能生成如下汇编：
+Compiled with `gcc -Og`, the generated assembly looks like this:
 
 ```asm
 arith:
     leaq (%rdi,%rsi), %rax      # t1 = x + y
-    addq %rdx, %rax             # t2 = z + t1  （此时 %rax 存 t2）
+    addq %rdx, %rax             # t2 = z + t1  (%rax now holds t2)
     leaq (%rsi,%rsi,2), %rdx    # %rdx = y + 2*y = 3*y
-    salq $4, %rdx               # t4 = (3*y) << 4 = 48*y （注意：3 * 16 = 48）
+    salq $4, %rdx               # t4 = (3*y) << 4 = 48*y (since 3 * 16 = 48)
     leaq 4(%rdi,%rdx), %rcx     # t5 = x + t4 + 4 = (x + 4) + t4 = t3 + t4
-    imulq %rcx, %rax            # rval = t2 * t5，结果存入 %rax
+    imulq %rcx, %rax            # rval = t2 * t5, result stored in %rax
     ret
 ```
 
-**为什么编译器这样生成？**
-- 原 C 代码中虽然写了两次乘法（`y * 48` 和 `t2 * t5`），但编译器把 `y * 48` 拆解为 `3 * y`（用 `leaq`）再左移 4 位（`salq $4`），最终整段函数只用了一次真正的 `imulq` 指令。
-- 寄存器也在不同阶段被复用（例如 `%rdx` 最初存参数 `z`，在算完 `t2` 后被用来暂存 `3*y` 和 `t4`；`%rax` 依次承载 `t1`、`t2` 和最终返回值 `rval`）。
-- 理解这类代码的关键在于：**不要死盯变量名，而是顺着数据流追踪每个寄存器当前代表哪个中间值**。
+**Why did the compiler generate this sequence?**
+- Although the original C code specifies two multiplications (`y * 48` and `t2 * t5`), the compiler decomposes `y * 48` into `3 * y` (using `leaq`) followed by a 4-bit left shift (`salq $4`), requiring only a single `imulq` instruction for the entire function.
+- Registers are also reused across different phases of execution (for example, `%rdx` initially holds argument `z`, then gets repurposed to hold `3*y` and `t4` once `t2` has been computed; `%rax` sequentially holds `t1`, `t2`, and finally the return value `rval`).
+- The key to reading this kind of assembly is: **do not fixate on static variable names; instead, follow the data flow and track which intermediate value each register holds at each step**.
 
 ---
 
-## 八、 本讲小结
+## 8. Summary
 
-### 8.1 核心脉络回顾
+### 8.1 Core Takeaways
 
-- **架构与抽象**：x86-64 是在历史演进与向后兼容中形成的 64 位 CISC 架构；ISA 隔离了软件与微体系结构细节，定义了 `%rip`、寄存器、条件码和字节寻址内存等可见状态。
-- **编译与观察**：C 代码经编译器、汇编器、链接器转化为可执行机器码；`gcc -Og -S` 便于观察可读汇编，`objdump -d` 和 `gdb` 可用于反汇编与检查字节。
-- **数据搬运与寻址**：`movq` 在寄存器、立即数与内存间搬运 8 字节数据，但不支持内存到内存直接搬运；通用寻址 `D(Rb, Ri, S)` 计算 $\text{Reg}[R_b] + S \times \text{Reg}[R_i] + D$。
-- **地址计算与运算**：`leaq` 计算有效地址而不访问内存，既能算地址也能辅助做线性算术；算术逻辑指令遵循 `op Src, Dest`（`Dest = Dest op Src`）规则，编译器常组合 `leaq`、移位与算术指令生成高效代码。
+- **Architecture & Abstraction**: x86-64 is a 64-bit CISC architecture shaped by decades of evolutionary design and backward compatibility. The ISA decouples software from microarchitectural details, defining programmer-visible state including `%rip`, registers, condition codes, and byte-addressable memory.
+- **Compilation & Inspection**: C source code passes through the compiler, assembler, and linker to become executable machine code. `gcc -Og -S` produces readable assembly for study, while `objdump -d` and `gdb` let you disassemble binaries and inspect raw bytes.
+- **Data Movement & Addressing**: `movq` transfers 8-byte values among registers, immediates, and memory, but forbids direct memory-to-memory moves. General memory addressing `D(Rb, Ri, S)` computes $\text{Reg}[R_b] + S \times \text{Reg}[R_i] + D$.
+- **Address Arithmetic & Computation**: `leaq` calculates effective addresses without dereferencing memory, serving both pointer arithmetic and fast linear math. Arithmetic and logical instructions follow the `op Src, Dest` (`Dest = Dest op Src`) convention, and compilers routinely combine `leaq`, shifts, and arithmetic operations to generate efficient code.
 
-### 8.2 初学者常见易错点
+### 8.2 Common Pitfalls for Beginners
 
-1. **`movq` 内存直接搬运**：`movq (%rdi), (%rsi)` 是**非法**的，必须先读入寄存器再写入目标内存。
-2. **操作数顺序与就地修改**：`subq %rax, %rdx` 表示 `%rdx = %rdx - %rax`，而不是 `%rax - %rdx`；多数运算指令会覆盖目的操作数。
-3. **`leaq` 误判为访存**：`leaq 8(%rdi), %rax` 只是把 `%rdi + 8` 算出来放进 `%rax`，**不会**去读取内存地址 `%rdi + 8` 处的内容。
-4. **寻址比例因子与索引寄存器限制**：缩放因子 $S$ 只能是 `1`、`2`、`4` 或 `8`；索引寄存器 $R_i$ 不能使用 `%rsp`。
-5. **变量名丢失与编译器等价变换**：反汇编中看不到 C 源码变量名，且编译器可能改变计算顺序或用移位/加法替代乘法，只要数学与内存语义等价即属正确。
+1. **Direct Memory-to-Memory `movq`**: `movq (%rdi), (%rsi)` is **illegal**. You must first load the value into a register and then store it to destination memory.
+2. **Operand Order and In-Place Updates**: `subq %rax, %rdx` computes `%rdx = %rdx - %rax`, not `%rax - %rdx`. Most two-operand instructions overwrite their destination operand.
+3. **Mistaking `leaq` for a Memory Access**: `leaq 8(%rdi), %rax` simply computes `%rdi + 8` and places that value into `%rax`—it **does not** read memory at address `%rdi + 8`.
+4. **Addressing Scale and Index Restrictions**: The scale factor $S$ can only be `1`, `2`, `4`, or `8`, and the index register $R_i$ cannot be `%rsp`.
+5. **Missing Variable Names & Compiler Transformations**: C variable names do not appear in disassembled binaries, and compilers frequently reorder operations or replace multiplications with shifts and additions. As long as the mathematical and memory semantics match, the translation is valid.
