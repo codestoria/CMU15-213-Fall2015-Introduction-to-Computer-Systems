@@ -6,23 +6,23 @@ This tutorial helps beginners build a **self-contained** mental model of perform
 
 ---
 
-## I. Core Concepts and a Layered Perspective on Performance Optimization
+## 1. Core Concepts and a Layered Perspective on Performance Optimization
 
-### 1. Why Constant Factors Matter Alongside Big-$O$ Complexity
+### 1.1 Why Constant Factors Matter Alongside Big-$O$ Complexity
 
 In algorithm analysis, we commonly use asymptotic complexity (such as $O(N)$ vs. $O(N\log N)$) to describe growth trends as input size increases. Asymptotic complexity often dominates for sufficiently large data sizes, yet **constant factors** are just as important to keep in mind:
 - Differences in code expression or memory access patterns alone can cause up to a **10x** performance gap (or even more under specific vectorization optimizations).
 - Performance optimization requires a **multi-layered** view: algorithms, data structures, function calls, loop structure, and how the program is compiled and executed on modern processors and memory systems.
 - Optimization should **not sacrifice modularity, readability, or generality** — avoid making code hard to maintain just to save a few instructions, and avoid tightly coupling code to a specific processor generation unless there is a clear, controllable performance payoff.
 
-### 2. Layered Optimization Strategy: "Help the Compiler" First, Then "Align with the Hardware"
+### 1.2 Layered Optimization Strategy: "Help the Compiler" First, Then "Align with the Hardware"
 
 Effective performance optimization typically follows a clear, layered progression:
 1. **Eliminate obvious inefficiencies and hidden algorithmic traps**: Avoid code that looks harmless on the surface but hides high complexity (such as repeatedly scanning a string inside a loop condition).
 2. **Write "compiler-friendly" code**: Understand what optimizing compilers can and cannot do, steer clear of "optimization blockers," and let the compiler translate high-level code into high-quality machine instructions smoothly.
 3. **Exploit hardware parallelism and control-flow efficiency**: After removing basic redundancies, organize computations around modern processor features like superscalar execution, pipelining, and branch prediction.
 
-### 3. Capabilities and Boundaries of Optimizing Compilers
+### 1.3 Capabilities and Boundaries of Optimizing Compilers
 
 Modern optimizing compilers (such as `gcc` with `-O1` or `-O2`) are very good at low-level mechanical transformations:
 - **What compilers do well**: Register allocation, instruction selection and scheduling (reordering instructions to reduce stalls), dead-code elimination, local common subexpression elimination, and replacing constant multiplications/divisions with shifts or additions.
@@ -39,11 +39,11 @@ Among all constraints, two issues most frequently stymie compilers and are known
 
 ---
 
-## II. General Foundational Optimizations: Eliminating Redundant and Costly Work
+## 2. General Foundational Optimizations: Eliminating Redundant and Costly Work
 
 The optimizations below are foundational techniques that are usually worthwhile regardless of compiler or processor. In many cases, the compiler performs part of this work automatically, but understanding the mechanics helps you write cleaner code that does not block optimization.
 
-### 1. Code Motion
+### 2.1 Code Motion
 
 **Motivation and definition**: If a computation **produces the exact same result on every iteration** of a loop, recomputing it inside the loop is pure waste. **Code motion** moves such computations outside the loop so they run once, and the loop reuses the result.
 
@@ -112,7 +112,7 @@ void lower2(char *s) {
 
 > **Practical tip**: For short functions in the same file, enabling `-O1` may let the compiler see inside via **inlining**. For calls across files or functions with potential side effects / black-box semantics, **explicitly applying code motion** is much more reliable.
 
-### 2. Strength Reduction
+### 2.2 Strength Reduction
 
 **Motivation and definition**: Different arithmetic operations have different hardware costs (for example, division and multiplication are typically heavier than addition and bit shifts). **Strength reduction** replaces more expensive operations with cheaper equivalents.
 
@@ -132,7 +132,7 @@ for (i = 0; i < n; i++) {
 
 Because `i` increments by `1` each time, `n * i` advances by a fixed stride `n`, making addition a clean and efficient alternative in many contexts.
 
-### 3. Common Subexpression Elimination
+### 2.3 Common Subexpression Elimination
 
 **Motivation and definition**: If part of an expression is evaluated multiple times and the relevant variables have not changed in between, we can compute it once into a temporary variable and reuse it instead of repeating the work.
 
@@ -160,15 +160,15 @@ long sum   = up + down + left + right;
 
 ---
 
-## III. Optimization Blocker 1: Memory Aliasing
+## 3. Optimization Blocker 1: Memory Aliasing
 
-### 1. What Is Memory Aliasing?
+### 3.1 What Is Memory Aliasing?
 
 **Memory aliasing** occurs when **two or more pointers (or memory reference expressions) point to the same memory address**.
 
 Because C allows flexible pointer arithmetic and direct memory access, memory aliasing happens easily. If a compiler cannot prove that two pointers do not overlap, it must assume **they might alias**.
 
-### 2. How Aliasing Slows Down a Loop: The `sum_rows1` Case
+### 3.2 How Aliasing Slows Down a Loop: The `sum_rows1` Case
 
 Consider this function, which computes the sum of each row of an $n \times n$ matrix `a` and stores the results in a 1D array `b`:
 
@@ -190,7 +190,7 @@ Suppose `n = 3`, `a` has 9 elements `{0, 1, 2, 4, 8, 16, 32, 64, 128}`, and `b` 
 
 To strictly preserve C semantics, the compiler cannot safely keep the running sum in a register and skip memory writes; instead, it performs memory reads and writes on `b[i]` on every inner iteration, adding extra memory traffic.
 
-### 3. Solution: Accumulate in a Local Temporary Variable
+### 3.3 Solution: Accumulate in a Local Temporary Variable
 
 If we introduce an explicit local variable `val` to accumulate inside the loop and assign it to `b[i]` once the inner loop finishes:
 
@@ -213,11 +213,11 @@ The local variable `val` is not shared via external pointer aliases, so the comp
 
 ---
 
-## IV. Modern CPUs and Instruction-Level Parallelism (ILP)
+## 4. Modern CPUs and Instruction-Level Parallelism (ILP)
 
 Once obvious redundant work and memory write-back bottlenecks are removed, can the program go even faster? Answering that requires understanding how modern processors execute instructions.
 
-### 1. Performance Metric: CPE (Cycles Per Element)
+### 4.1 Performance Metric: CPE (Cycles Per Element)
 
 When analyzing loops or array/vector routines, measuring time in seconds is often less intuitive because it depends on clock speed (such as 2 GHz vs. 3 GHz). In low-level tuning, we often track **CPE (Cycles Per Element)** — clock cycles spent per element processed.
 
@@ -229,14 +229,14 @@ where:
 - $\text{Overhead}$ is fixed work independent of input size $n$ (such as loop setup and function prologue/epilogue);
 - $\text{CPE}$ is the linear slope with respect to $n$, representing the average number of clock cycles required for each additional element. A lower $\text{CPE}$ means higher loop throughput efficiency.
 
-### 2. Superscalar Processors and Pipelined Functional Units
+### 4.2 Superscalar Processors and Pipelined Functional Units
 
 Modern processors (mainstream x86 designs since the mid-to-late 1990s and most contemporary CPUs) widely use **superscalar** and **out-of-order execution** architectures:
 - **Superscalar**: The processor can issue and execute multiple instructions in a single clock cycle.
 - **Dynamic scheduling / out-of-order execution**: The instruction control unit fetches and decodes instructions ahead, identifies operations that do not depend on one another, dispatches them early to free functional units, and retires results in program order — extracting **instruction-level parallelism (ILP)**.
 - **Pipelining**: Many functional units (such as integer multipliers and floating-point units) are divided into pipeline stages. Much like an assembly line, as one operation moves into stage 2, a new operation can enter stage 1, overlapping work across cycles.
 
-### 3. Two Hardware Performance Bounds: Latency Bound and Throughput Bound
+### 4.3 Two Hardware Performance Bounds: Latency Bound and Throughput Bound
 
 Hardware capabilities set two fundamental ceilings on loop performance:
 
@@ -250,7 +250,7 @@ Consider a classic vector reduction benchmark (summing `+` or multiplying `*` an
 - Enabling `-O1` can bring it down to roughly **10 cycles/element**;
 - After removing per-iteration function calls, eliminating redundant bounds checks, and accumulating in a local variable (the `combine4` approach), many operations quickly approach their **latency bound** (for example, on typical test hardware, a single serial dependency chain takes about 1 cycle/element for a latency-1 operation, ~3 cycles for latency-3, and ~5 cycles for latency-5).
 
-### 4. Loop Transformations: Breaking Dependency Chains to Approach the Throughput Bound
+### 4.4 Loop Transformations: Breaking Dependency Chains to Approach the Throughput Bound
 
 Once a loop hits the latency bound, how can we push $\text{CPE}$ lower? The key is **breaking serial data-dependency chains** so multiple functional units stay busy at once.
 
@@ -315,29 +315,29 @@ Separate accumulators are still **scalar** optimizations — each arithmetic ins
 
 ---
 
-## V. Branches and Branch Prediction
+## 5. Branches and Branch Prediction
 
 Loops contain not only arithmetic but also control-flow jumps. Conditional branches are another major performance hazard in pipelined processors.
 
-### 1. The Challenge of Branches
+### 5.1 The Challenge of Branches
 
 The instruction control unit fetches and decodes instructions ahead from the instruction cache to keep execution units fed. When it encounters a **conditional branch** (such as a loop termination check or an `if` condition), it cannot know with certainty before the condition resolves whether execution will take the jump (**branch taken**) or fall through to the next instruction (**branch not-taken**).
 
-### 2. Branch Prediction and the Cost of Misprediction
+### 5.2 Branch Prediction and the Cost of Misprediction
 
 Modern processors rely on **branch prediction** and **speculative execution**:
 - The processor guesses a branch direction based on historical patterns, fetches and executes instructions along that guessed path, and holds changes back from permanent architectural commit until verified.
 - **Correct prediction**: Little or no penalty; the pipeline keeps flowing smoothly.
 - **Branch misprediction**: When the guess turns out wrong, the processor must **invalidate/flush** speculatively executed instructions and pending updates along the wrong path, roll state back to the recovery point, and refill the pipeline from the right path. Flushing and refilling the pipeline costs multiple cycles and can create a noticeable bottleneck.
 
-### 3. Common Scenarios and Mitigation Ideas
+### 5.3 Common Scenarios and Mitigation Ideas
 
 - **Final loop iterations**: In a loop, early iterations usually predict "stay in the loop" accurately, while exiting the loop at the end often triggers a misprediction.
 - **Reducing unpredictable branches**: Avoid hard-to-predict branches inside hot loops when data is random or erratic. In certain cases, compilers or branchless coding idioms — such as **conditional moves** — can replace conditional jumps and avoid frequent pipeline flushes.
 
 ---
 
-## VI. Practical Checklist for High-Performance Programming
+## 6. Practical Checklist for High-Performance Programming
 
 To wrap up, here is a concise checklist you can apply in everyday engineering:
 
