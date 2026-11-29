@@ -24,14 +24,6 @@
 
 This repository contains my coursework, lab implementations, and study notes from CMU 15-213 / 15-513 (*Introduction to Computer Systems*, Fall 2015), pairing conceptual notes with runnable code and lab exercises for quick review of core system mechanics, edge cases, and debugging workflows.
 
-### Core Topics Covered
-
-| Area | Key Topics |
-| :--- | :--- |
-| **Data & Architecture** | Bits, bytes, integer & floating-point representations, x86-64 machine-level programming, processor architecture, linking |
-| **Performance & Memory** | Program optimization, memory hierarchy, cache, virtual memory, dynamic memory allocation |
-| **Control & I/O** | Exceptional control flow, signals, system-level I/O, network & concurrent programming, synchronization |
-
 ---
 
 ## 🎬 Course Resources
