@@ -5,7 +5,7 @@
 
 ---
 
-## I. Completing Processor State and x86-64 Condition Codes
+## 1. Completing Processor State and x86-64 Condition Codes
 
 In C, we don't see registers, let alone hardware status flags. From an x86-64 machine-level perspective, however, processor state includes not only general-purpose registers and memory, but also special hardware components related to **program execution location** and **the status of the most recent operation or comparison**.
 
@@ -55,7 +55,7 @@ Beyond ordinary arithmetic instructions like `addq` and `subq` that update condi
 
 ---
 
-## II. Reading Condition Codes: `setX` Instructions and Register Byte Rules
+## 2. Reading Condition Codes: `setX` Instructions and Register Byte Rules
 
 Once condition codes are set, the program needs to convert those flags into usable Boolean results (`0` or `1`) or control jumps. Let's first examine the `setX` instruction family.
 
@@ -103,7 +103,7 @@ ret
 
 ---
 
-## III. Conditional Branches and Conditional Moves: Implementing `if-else` and Conditional Expressions
+## 3. Conditional Branches and Conditional Moves: Implementing `if-else` and Conditional Expressions
 
 When a program needs to choose between different computations based on a condition, compilers primarily have two implementation strategies: **Conditional Branch** and **Conditional Move**.
 
@@ -187,7 +187,7 @@ Although conditional moves avoid branch misprediction penalties, they **evaluate
 
 ---
 
-## IV. Machine Translation of Loops: `do-while`, `while`, and `for`
+## 4. Machine Translation of Loops: `do-while`, `while`, and `for`
 
 At the x86-64 hardware level, there are **no dedicated "loop instructions."** All loops at the machine level are assembled out of **labels + conditional jumps (`jX`)**. Compilers typically translate high-level loop constructs into `goto`-style low-level control flow first.
 
@@ -317,7 +317,7 @@ size_t popcount_for(unsigned long x) {
 
 ---
 
-## V. `switch` Statements and Jump Tables
+## 5. `switch` Statements and Jump Tables
 
 Beginners often assume `switch` is just "syntactic sugar for a long chain of `if-else if-else` statements." Underneath, however, when `switch` `case` labels are **contiguous or fairly dense integer constants**, compilers use a **jump table** to achieve near-O(1) constant-time branch dispatch.
 
@@ -359,7 +359,7 @@ Jump tables are fast, but they require allocating an 8-byte address for every in
 
 ---
 
-## VI. Lecture Summary
+## 6. Summary
 
 1. **Low-level control-flow primitives are remarkably concise**: High-level constructs like `if-else`, ternary expressions, `do-while`, `while`, `for`, and `switch` ultimately all build on **condition codes (`CF`/`ZF`/`SF`/`OF`)** together with **conditional jumps (`jX`)**, **unconditional jumps (`jmp`)**, **conditional moves (`cmovX`)**, and **indirect jumps via jump tables**.
 2. **Reading from the compiler's perspective is key**: When analyzing control flow in assembly, locate the "compare/test instructions (`cmpq`, `testq`)" first to see what is being evaluated, then check "jump or conditional move instructions" to see the control path; for loops, map them against the `do-while` or "guard + `do-while`" `goto` model to reconstruct the C logic.
