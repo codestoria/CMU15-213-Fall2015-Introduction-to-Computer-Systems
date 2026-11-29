@@ -52,20 +52,7 @@ If low-level hardware details were exposed directly to software, every new chip 
 
 When viewing program execution from the machine level, the CPU and memory expose the following core state (note that mechanisms like automatic hardware cache hits/misses and page-table mappings from virtual to physical memory are **transparent / not directly addressable** at the ISA level; they operate behind the scenes to ensure correctness and accelerate access):
 
-```text
-+-----------------------------------+           +---------------------------+
-|               CPU                 |           |          Memory           |
-|                                   |           |  (Byte-addressable array) |
-|  +-----+    +-----------------+   | Addresses |                           |
-|  | RIP |    |    Registers    | --+---------->|  - Program Code (Code)    |
-|  | (PC)|    |  (16 x 64-bit)  |   |           |  - User Data (Data)       |
-|  +-----+    +-----------------+   |<----------+  - Call Stack (Stack)     |
-|                     Data          |           |                           |
-|             +-----------------+   |           +---------------------------+
-|             | Condition Codes |   |
-|             +-----------------+   |
-+-----------------------------------+
-```
+![CPU and Memory Organization](../../assets/figures/lectures/05-machine-basics/cpu-memory-organization.png)
 
 1. **Program Counter (PC) — called `%rip` in x86-64**: Holds the memory address of the **next instruction to be executed**. As the CPU executes each instruction, it updates `%rip` (either advancing sequentially or jumping to a target address).
 2. **Register File**: Contains 16 general-purpose 64-bit integer registers (in addition to dedicated registers for floating-point and vector operations), used to temporarily store frequently accessed program data or addresses. Unlike memory — which is accessed via numerical addresses — registers are accessed directly via **named identifiers** (such as `%rax` and `%rdi`) and offer ultra-fast read/write speeds.
@@ -85,19 +72,7 @@ When viewing program execution from the machine level, the CPU and memory expose
 
 A C program typically consists of multiple source files (such as `p1.c` and `p2.c`) and may call standard or third-party libraries. Turning them into an executable file `p` involves the following stages:
 
-```text
-C Source Code (p1.c, p2.c)
-       │
-       ▼  Compiler (gcc -Og -S)
-Assembly Code (p1.s, p2.s)        ──▶ Textual instruction sequence (with directives & symbol info)
-       │
-       ▼  Assembler (gcc or as)
-Relocatable Object Files (p1.o, p2.o) ──▶ Binary-encoded instructions; cross-file symbols unresolved
-       │
-       ▼  Linker (gcc or ld)      ◀── Static libraries (.a) / Dynamic library link info
-Executable Program (p)            ──▶ Merges object files & library code, resolves addresses/symbols
-                                      (some dynamic libraries are loaded at startup or runtime)
-```
+![C Source to Executable Program](../../assets/figures/lectures/05-machine-basics/c-to-binary.png)
 
 **Why do courses and labs commonly use `gcc -Og`?**
 - Without optimization flags (default `-O0`), the compiler generates large amounts of redundant memory reads and writes, producing verbose, tedious code.
