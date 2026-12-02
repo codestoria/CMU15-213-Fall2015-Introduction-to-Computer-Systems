@@ -13,8 +13,6 @@
   <img src="https://img.shields.io/badge/Course-CMU-990000?style=flat-square" alt="CMU" />
   <img src="https://img.shields.io/badge/Language-C-A8B9CC?style=flat-square&logo=c&logoColor=white" alt="C" />
   <img src="https://img.shields.io/badge/Assembly-x86--64-6E4C13?style=flat-square" alt="x86-64 Assembly" />
-  <img src="https://img.shields.io/badge/Tool-GDB-FF7F00?style=flat-square" alt="GDB" />
-  <img src="https://img.shields.io/badge/Lab-Projects-3776AB?style=flat-square" alt="Lab Projects" />
   <img src="https://img.shields.io/badge/Status-In%20Progress-2ea44f?style=flat-square" alt="In Progress" />
 </p>
 
