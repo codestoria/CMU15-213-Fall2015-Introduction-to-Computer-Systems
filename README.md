@@ -31,8 +31,8 @@ This repository contains my coursework, lab implementations, and study notes fro
 Official course materials and lectures for CMU 15-213 / 15-513 (Fall 2015, *CS:APP 3e*):
 
 - **Course Homepage:** [https://www.cs.cmu.edu/~213/](https://www.cs.cmu.edu/~213/)
-- **Fall 2015 Schedule & Slides:** [http://www.cs.cmu.edu/afs/cs/academic/class/15213-f15/www/schedule.html](http://www.cs.cmu.edu/afs/cs/academic/class/15213-f15/www/schedule.html)
-- **Bilibili Lecture Videos (subbed):** [https://www.bilibili.com/video/BV1iW411d7hd/](https://www.bilibili.com/video/BV1iW411d7hd/)
+- **Fall 2015 Schedule:** [http://www.cs.cmu.edu/afs/cs/academic/class/15213-f15/www/schedule.html](http://www.cs.cmu.edu/afs/cs/academic/class/15213-f15/www/schedule.html)
+- **Bilibili Lecture Videos:** [https://www.bilibili.com/video/BV1Uk1izJEUD/](https://www.bilibili.com/video/BV1Uk1izJEUD/)
 
 ---
 
