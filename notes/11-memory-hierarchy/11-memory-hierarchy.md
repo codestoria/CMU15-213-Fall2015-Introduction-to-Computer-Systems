@@ -322,7 +322,7 @@ int sum_vec(int a[], int n) {
 Let’s break down both **data references** and **instruction references**:
 
 - **Variable `sum`**: Read and written on every loop iteration, giving **excellent temporal locality**.
-- **Array `a[i]`**: Elements `a[0], a[1], a[2], ...` are stored contiguously in memory. Incrementing `i` by 1 steps forward by one element at a time. Visiting every $k$-th element is called a **stride-$k$ reference pattern**. This loop uses a **stride-1 reference pattern**, giving **excellent spatial locality**. Each element is used once, so its temporal locality is poor.
+- **Array `a[i]`**: Elements `a[0], a[1], a[2], ...` are stored contiguously in memory. Incrementing `i` by 1 steps forward by one element at a time. Visiting every $k$-th element is called a **stride- $k$ reference pattern**. This loop uses a **stride-1 reference pattern**, giving **excellent spatial locality**. Each element is used once, so its temporal locality is poor.
 - **Loop instructions**: Stored contiguously and executed sequentially, giving spatial locality, while repeated $n$ times, giving temporal locality. The loop therefore has **strong temporal and spatial locality**.
 
 #### Case 2: 2D Array Traversal — A Night-and-Day Difference
