@@ -133,7 +133,7 @@ To maximize density, modern HDDs use **multiple-zone recording**: tracks on a su
 Consequently, total disk capacity is calculated using the **average number of sectors per track**:
 
 $$
-\mathrm{Capacity}=
+\mathrm{Capacity} =
 \frac{\mathrm{Bytes}}{\mathrm{Sector}}
 \times
 \frac{\mathrm{Average\ sectors}}{\mathrm{Track}}
@@ -161,8 +161,7 @@ $$
 Because HDDs rely on physical mechanical movement, reading a target sector is a slow process. The average total access time $T_{\text{access}}$ consists of three components:
 
 $$
-T_{\text{access}}
-=
+T_{\text{access}} =
 T_{\text{avg seek}}
 +
 T_{\text{avg rotation}}
@@ -174,8 +173,7 @@ $$
 2. **Rotational latency ($T_{\text{avg rotation}}$)**: Once on the target track, the time spent waiting for the platter to spin the first bit of the target sector under the head. In the worst case, the sector just passed the head, requiring a full rotation; in the best case, it is already there, giving zero latency. On average, **rotational latency equals half a revolution**:
 
    $$
-   T_{\text{avg rotation}}
-   =
+   T_{\text{avg rotation}} =
    \frac{1}{2}
    \times
    \frac{60\text{ seconds}}{1\text{ minute} \times \text{RPM}}
@@ -186,8 +184,7 @@ $$
    For a $7200\text{ RPM}$ drive:
 
    $$
-   T_{\text{avg rotation}}
-   =
+   T_{\text{avg rotation}} =
    \frac{1}{2}
    \times
    \frac{60}{7200}
@@ -200,8 +197,7 @@ $$
 3. **Transfer time ($T_{\text{avg transfer}}$)**: Time required to read all bits of the target sector as it passes beneath the head. This equals one rotation time divided by the average number of sectors per track:
 
    $$
-   T_{\text{avg transfer}}
-   =
+   T_{\text{avg transfer}} =
    \frac{60\text{ seconds}}{\text{RPM}}
    \times
    \frac{1}{\text{Average sectors per track}}
@@ -212,8 +208,7 @@ $$
    For a $7200\text{ RPM}$ drive with 400 sectors per track:
 
    $$
-   T_{\text{avg transfer}}
-   =
+   T_{\text{avg transfer}} =
    \frac{60}{7200}
    \times
    \frac{1}{400}
