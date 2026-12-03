@@ -250,7 +250,7 @@ Physically, Flash memory is organized into two levels:
 Flash imposes a strict physical constraint: **while individual pages can be read or written randomly, a page can only be written after the entire block containing it has been erased and reset to all 1s.**
 
 - Modifying an existing page cannot be done in place. Instead, the FTL must **copy valid pages into a freshly erased block, write the updated page, and reclaim/erase the old block** (often combined with background garbage collection and wear-leveling).
-- Because block erasures and extra data movement—a phenomenon known as **write amplification**—add overhead, **random writes are noticeably slower than sequential writes**. For example, an Intel SSD 730 achieves $550\text{ MB/s}$ sequential read versus $365\text{ MB/s}$ random read, and $470\text{ MB/s}$ sequential write versus $303\text{ MB/s}$ random write.
+- Because block erasures and extra data movement — a phenomenon known as **write amplification** — add overhead, **random writes are noticeably slower than sequential writes**. For example, an Intel SSD 730 achieves $550\text{ MB/s}$ sequential read versus $365\text{ MB/s}$ random read, and $470\text{ MB/s}$ sequential write versus $303\text{ MB/s}$ random write.
 
 #### 2. SSD vs. HDD Comparison
 
