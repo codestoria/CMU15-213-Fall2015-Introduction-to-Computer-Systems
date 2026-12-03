@@ -4,9 +4,9 @@
 
 In modern computer architectures, **cache memory is managed entirely and automatically by hardware**. The Instruction Set Architecture (ISA) does not provide machine instructions such as "load this variable into the L1 cache" or "flush this cache line." From the programmer's perspective, the cache is invisible.
 
-Since the hardware handles everything behind the scenes, why should software engineers—or anyone new to the field—bother learning how caches work?
+Since the hardware handles everything behind the scenes, why should software engineers — or anyone new to the field — bother learning how caches work?
 
-The answer lies in a **massive performance gap**. CPUs execute instructions at extremely high speeds, whereas main memory (DRAM) accesses are comparatively slow—often by two orders of magnitude. If a program's memory access pattern violates the rules by which caches operate, the CPU will waste most of its time stalled, waiting for data to arrive from main memory. Conversely, if you understand how caches are organized, small changes to loop ordering or data access patterns can **speed up your program several-fold—or even by orders of magnitude—without changing its asymptotic time complexity**.
+The answer lies in a **massive performance gap**. CPUs execute instructions at extremely high speeds, whereas main memory (DRAM) accesses are comparatively slow — often by two orders of magnitude. If a program's memory access pattern violates the rules by which caches operate, the CPU will waste most of its time stalled, waiting for data to arrive from main memory. Conversely, if you understand how caches are organized, small changes to loop ordering or data access patterns can **speed up your program several-fold — or even by orders of magnitude — without changing its asymptotic time complexity**.
 
 This is the core value of studying computer systems: **understanding the underlying hardware mechanisms so that you can write "cache-friendly" code that works with the hardware rather than against it.**
 
@@ -175,7 +175,7 @@ Initially, the cache is cold (all $v = 0$). Suppose the CPU reads 1 byte at a ti
 - **Lookup and replacement**: After selecting the set, hardware circuits must **compare all $E$ tags and valid bits in parallel**. On a miss:
     - If an empty line ($v = 0$) exists in the set, the new block is placed there;
     - If all $E$ lines are occupied, a **replacement policy** selects a "victim" line to overwrite:
-        - **LRU (Least Recently Used)**: Evicts the line that has gone the longest without being accessed—an application of temporal locality in reverse. This requires extra state bits per line to track access history.
+        - **LRU (Least Recently Used)**: Evicts the line that has gone the longest without being accessed — an application of temporal locality in reverse. This requires extra state bits per line to track access history.
         - **Random**: Selects a victim line at random, offering the simplest hardware implementation.
 
 #### 🔍 Comparative Walkthrough: How a 2-Way Set-Associative Cache ($E = 2$) Resolves Conflicts
@@ -287,7 +287,7 @@ Assume a system has $\text{Hit Time} = 1$ cycle and $\text{Miss Penalty} = 100$ 
 - Improving the hit rate by just 2% to **99%** ($\text{Miss Rate} = 1\%$):
   $$\text{AMAT} = 1 + 0.01 \times 100 = 2 \text{ cycles}$$
 
-**Takeaway**: A seemingly tiny 2% bump in hit rate **cuts average memory access time in half (doubling performance)**! This is why computer architects obsess over *miss rate* rather than *hit rate*—even a slight increase in miss rate, multiplied by a massive main memory penalty, causes severe performance degradation.
+**Takeaway**: A seemingly tiny 2% bump in hit rate **cuts average memory access time in half (doubling performance)**! This is why computer architects obsess over *miss rate* rather than *hit rate* — even a slight increase in miss rate, multiplied by a massive main memory penalty, causes severe performance degradation.
 
 ---
 
@@ -338,13 +338,13 @@ Plotting read throughput (MB/s) as a 3D surface against **working set size (`Siz
 
 Armed with an understanding of cache mechanics, follow three golden rules to write high-performance code:
 
-1. **Make the common case fast**: Programs typically spend 90% of their runtime in 10% of the code—specifically inside **innermost loops**. Focus your optimization efforts on minimizing cache misses in those inner loops.
+1. **Make the common case fast**: Programs typically spend 90% of their runtime in 10% of the code — specifically inside **innermost loops**. Focus your optimization efforts on minimizing cache misses in those inner loops.
 2. **Maximize temporal locality**: Once data is loaded into the cache, reuse it as many times as possible before it gets evicted. Additionally, frequently accessed local variables (such as accumulators) are typically placed by the compiler directly into **L0 registers** (zero cache misses).
 3. **Maximize spatial locality**: Traverse arrays sequentially using **stride-1** access patterns whenever possible.
 
 ### ⚠️ Common Pitfall: 2D Array Memory Layout in C
 
-C stores multidimensional arrays in **row-major order**—all elements of row 0 are laid out contiguously in memory, followed immediately by row 1, and so on.
+C stores multidimensional arrays in **row-major order** — all elements of row 0 are laid out contiguously in memory, followed immediately by row 1, and so on.
 
 Suppose a cache block holds $B = 32$ bytes, and array elements are `double`s (8 bytes each), meaning each cache block holds $32 / 8 = 4$ contiguous elements:
 
