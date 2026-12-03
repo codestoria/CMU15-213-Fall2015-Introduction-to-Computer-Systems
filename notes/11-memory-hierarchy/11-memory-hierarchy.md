@@ -111,6 +111,8 @@ When we need to store hundreds of gigabytes or multiple terabytes of data, DRAM 
 
 Opening an HDD reveals a precision mechanical assembly:
 
+![Components of a hard disk drive](../../assets/figures/lectures/11-memory-hierarchy/disk-drive-components-diagram.png)
+
 - **Platters**: Rigid disks made of glass or aluminum coated on both sides with magnetic material that encodes binary `0`s and `1`s via magnetic polarity. A drive typically contains multiple platters.
 - **Surfaces**: Each platter has two recording surfaces, top and bottom.
 - **Spindle**: A central shaft that spins all platters at a constant high rotational speed, typically $5400\text{ RPM}$ or $7200\text{ RPM}$.
