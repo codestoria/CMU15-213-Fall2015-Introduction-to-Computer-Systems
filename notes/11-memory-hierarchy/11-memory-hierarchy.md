@@ -214,14 +214,6 @@ $$
 
 > **Staggering orders of magnitude**:
 >
-> - Illustrative sector access time (using near-worst-case $9\text{ ms}$ seek and $\approx 4\text{ ms}$ rotation):
->
->   $$
->   T_{\text{access}}
->   \approx 9\text{ ms} + 4\text{ ms} + 0.02\text{ ms}
->   = 13.02\text{ ms}
->   $$
->
 > - **Transfer time ($\approx 0.02\text{ ms}$) is practically negligible.** Roughly **$99.8\%$** ($\frac{13.00}{13.02} \approx 99.85\%$) of this disk access time is spent physically moving the arm and waiting for the platter to spin.
 > - **The chasm**: SRAM takes about $4\text{ ns}$, DRAM takes about $60\text{ ns}$, and an HDD takes about $13{,}000{,}000\text{ ns}$ ($13\text{ ms}$). In order-of-magnitude terms, an HDD is roughly $10^5\times$ slower than DRAM and over $10^6\times$ slower than SRAM.
 
