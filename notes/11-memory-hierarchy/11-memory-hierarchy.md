@@ -173,49 +173,48 @@ $$
 2. **Rotational latency ($T_{\text{avg rotation}}$)**: Once on the target track, the time spent waiting for the platter to spin the first bit of the target sector under the head. In the worst case, the sector just passed the head, requiring a full rotation; in the best case, it is already there, giving zero latency. On average, **rotational latency equals half a revolution**:
 
    $$
-   T_{\text{avg rotation}} =
+   T_{\mathrm{avg\ rotation}} =
    \frac{1}{2}
    \times
-   \frac{60\text{ seconds}}{1\text{ minute} \times \text{RPM}}
+   \frac{60\ \mathrm{seconds}}{1\ \mathrm{minute} \times \mathrm{RPM}}
    \times
-   1000\text{ ms/second}
+   1000\ \mathrm{ms/second}
    $$
 
    For a $7200\text{ RPM}$ drive:
 
    $$
-   T_{\text{avg rotation}} =
+   T_{\mathrm{avg\ rotation}} =
    \frac{1}{2}
    \times
    \frac{60}{7200}
-   \times
-   1000
-   \approx 4.17\text{ ms}
-   \approx 4\text{ ms}
+   \times 1000
+   \approx 4.17\ \mathrm{ms}
+   \approx 4\ \mathrm{ms}
    $$
 
 3. **Transfer time ($T_{\text{avg transfer}}$)**: Time required to read all bits of the target sector as it passes beneath the head. This equals one rotation time divided by the average number of sectors per track:
 
    $$
-   T_{\text{avg transfer}} =
-   \frac{60\text{ seconds}}{\text{RPM}}
+   T_{\mathrm{avg\ transfer}} =
+   \frac{60\ \mathrm{seconds}}{\mathrm{RPM}}
    \times
-   \frac{1}{\text{Average sectors per track}}
+   \frac{1}{\mathrm{Average\ sectors\ per\ track}}
    \times
-   1000\text{ ms/second}
+   1000\ \mathrm{ms/second}
    $$
 
    For a $7200\text{ RPM}$ drive with 400 sectors per track:
 
    $$
-   T_{\text{avg transfer}} =
+   T_{\mathrm{avg\ transfer}} =
    \frac{60}{7200}
    \times
    \frac{1}{400}
    \times
    1000
-   \approx 0.0208\text{ ms}
-   \approx 0.02\text{ ms}
+   \approx 0.0208\ \mathrm{ms}
+   \approx 0.02\ \mathrm{ms}
    $$
 
 > **Staggering orders of magnitude**:
