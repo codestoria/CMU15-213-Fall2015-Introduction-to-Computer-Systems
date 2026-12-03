@@ -352,7 +352,7 @@ int sum_array_cols(int a[M][N]) {
 ```
 
 - **Version A**: The inner loop varies column index `j`, advancing the memory address by just 4 bytes, one `int`, per step. This is a textbook **stride-1 pattern** with optimal spatial locality.
-- **Version B**: Simply swapping the `for` loops causes the inner loop to vary row index `i`, leaping across **$N$ elements per step**, which is a **stride-$N$ pattern**. For large matrices, Version B runs **over an order of magnitude ($10\times+$) slower** than Version A.
+- **Version B**: Simply swapping the `for` loops causes the inner loop to vary row index `i`, leaping across **$N$ elements per step**, which is a **stride- $N$ pattern**. For large matrices, Version B runs **over an order of magnitude ($10\times+$) slower** than Version A.
 
 #### Case 3: 3D Array Loop Reordering Challenge
 
