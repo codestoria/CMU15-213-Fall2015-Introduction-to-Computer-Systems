@@ -133,17 +133,16 @@ To maximize density, modern HDDs use **multiple-zone recording**: tracks on a su
 Consequently, total disk capacity is calculated using the **average number of sectors per track**:
 
 $$
-\text{Capacity}
-=
-\frac{\text{Bytes}}{\text{Sector}}
+\mathrm{Capacity}=
+\frac{\mathrm{Bytes}}{\mathrm{Sector}}
 \times
-\frac{\text{Average sectors}}{\text{Track}}
+\frac{\mathrm{Average\ sectors}}{\mathrm{Track}}
 \times
-\frac{\text{Tracks}}{\text{Surface}}
+\frac{\mathrm{Tracks}}{\mathrm{Surface}}
 \times
-\frac{\text{Surfaces}}{\text{Platter}}
+\frac{\mathrm{Surfaces}}{\mathrm{Platter}}
 \times
-\frac{\text{Platters}}{\text{Disk}}
+\frac{\mathrm{Platters}}{\mathrm{Disk}}
 $$
 
 > **Calculation example**: Consider a disk with 5 platters, 2 surfaces per platter, 20,000 tracks per surface, an average of 300 sectors per track, and 512 bytes per sector:
