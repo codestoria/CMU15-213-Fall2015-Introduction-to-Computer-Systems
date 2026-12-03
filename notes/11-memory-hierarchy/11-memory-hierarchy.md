@@ -73,19 +73,9 @@ RAM chips for main memory live outside the CPU package and communicate with the 
 
 A bus is a collection of parallel wires that carry **address, data, and control signals** between computer components. Buses are typically shared among multiple devices, so only one device can transmit on the bus at any given instant.
 
-In the classic architectural abstraction, data flows between the CPU and main memory along this path:
+In the classic architectural abstraction, data flows between the CPU and main memory along the path shown below:
 
-$$
-\text{CPU chip (register file + ALU + bus interface)}
-\longleftrightarrow
-\text{system bus}
-\longleftrightarrow
-\text{I/O bridge (chipset)}
-\longleftrightarrow
-\text{memory bus}
-\longleftrightarrow
-\text{main memory (DRAM)}
-$$
+![Classic CPU–main memory bus architecture](../../assets/figures/lectures/11-memory-hierarchy/cpu-memory-bus-architecture.png)
 
 Modern systems often use high-speed point-to-point interconnects such as PCIe, but the logical model remains the same.
 
