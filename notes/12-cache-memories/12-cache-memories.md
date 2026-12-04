@@ -391,18 +391,7 @@ Since entire rows and columns do not fit in the cache, we **partition each matri
 
 We load one $b \times b$ tile of $A$ and one $b \times b$ tile of $B$ (where $b$ is the blocking factor, distinct from cache line/block size $B$) so that they **fit entirely inside the cache**, perform all multiply-add operations between those two sub-matrices while they are hot in the cache, and only then move on to the next pair of tiles. Each loaded element is reused $b$ times before eviction, fully exploiting **temporal locality**.
 
-```
-Matrix C (N x N)       Matrix A (N x N)           Matrix B (N x N)
-+---------------+      +---+---+---+---+---+      +---+---+---+---+---+
-|               |      |BxB|BxB|BxB|BxB|BxB|      |   |BxB|   |   |   |
-|   +---+       |      +---+---+---+---+---+      +---+---+---+---+---+
-|   |BxB|       |  =   |   |   |   |   |   |  *   |   |BxB|   |   |   |
-|   +---+       |      |   |   |   |   |   |      +---+---+---+---+---+
-|               |      |   |   |   |   |   |      |   |BxB|   |   |   |
-+---------------+      +---+---+---+---+---+      +---+---+---+---+---+
-  Update one BxB         Multiply a block-row       by a block-column
-  sub-matrix of C        of A                       of B
-```
+![Blocked matrix multiplication diagram](../../assets/figures/lectures/12-cache-memories/blocked-matrix-multiplication.png)
 
 ### 11.3 Blocked Matrix Multiplication Code (6 Nested Loops)
 
