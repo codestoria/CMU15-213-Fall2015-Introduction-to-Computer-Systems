@@ -66,17 +66,11 @@ Thus, the **total effective data capacity $C$** of the cache (excluding metadata
 
 $$C = S \times E \times B \quad (\text{bytes})$$
 
+![Cache organization: $S=2^s$ sets, $E=2^e$ lines per set, and $B=2^b$ bytes per block; each cache line contains a valid bit, tag, and data block](../../assets/figures/lectures/12-cache-memories/general-cache-organization.png)
+
 ### 2.3 Anatomy of a Cache Line
 
 It is important to distinguish between a **"line"** and a **"block"**: a **block** refers strictly to the payload of data bytes, whereas a **line** is the physical storage container in the cache that holds both the data block and the hardware management metadata:
-
-```
-+-----------+---------------+---------------------------------------+
-| Valid Bit |   Tag Bits    |         Data Block (B bytes)          |
-|  (1 bit)  |   (t bits)    |  [ Byte 0 | Byte 1 | ... | Byte B-1 ] |
-+-----------+---------------+---------------------------------------+
-|<--------------------------- 1 Cache Line ------------------------>|
-```
 
 1. **Valid bit ($v$)**: 1 bit indicating whether the line contains meaningful data. When a computer first powers on, SRAM flip-flops hold random 0s and 1s, so all lines initialize with $v = 0$ ("empty/invalid"). Only after loading a valid block from main memory does the hardware set $v = 1$.
 2. **Tag bits ($t$ bits)**: Because main memory is much larger than the cache, many different memory blocks map to the same cache set. The tag acts as the upper-bit "ID badge" of a memory block, uniquely identifying which main memory block currently occupies that cache line.
@@ -86,17 +80,9 @@ It is important to distinguish between a **"line"** and a **"block"**: a **block
 
 ## 3. Cache Read Flow: How Hardware Locates a Byte
 
-Suppose a computer uses $m$-bit memory addresses (e.g., $m = 64$ on a 64-bit machine). When the CPU executes a load instruction, the cache hardware partitions the $m$-bit address into three distinct bit fields:
+Suppose a computer uses $m$-bit memory addresses (e.g., $m = 64$ on a 64-bit machine). When the CPU executes a load instruction, the cache hardware partitions the $m$-bit address into three distinct bit fields. The bit widths satisfy: $t + s + b = m$.
 
-```
-|<-------------- t bits -------------->|<-- s bits -->|<-- b bits -->|
-+--------------------------------------+--------------+--------------+
-|                 Tag                  |  Set Index   | Block Offset |
-+--------------------------------------+--------------+--------------+
-|<----------------------------- m bits ----------------------------->|
-```
-
-The bit widths satisfy: $t + s + b = m$.
+![Cache read flow: the address is split into tag, set index, and block offset; the set index selects a set, tags and valid bits are checked in parallel, and the block offset locates the requested byte](../../assets/figures/lectures/12-cache-memories/cache-address-mapping.png)
 
 > **A classic beginner question: Why are the "set index" bits in the middle rather than at the most significant (leftmost) end?**
 > This is a brilliant hardware design choice! If the set index were placed in the highest-order bits, a large contiguous chunk of memory addresses would all map to the exact same cache set. Iterating sequentially through an array would cause severe cache thrashing and destroy **spatial locality**. Placing the set index in the middle ensures that adjacent memory blocks are hashed evenly across different cache sets, maximizing utilization of the entire cache!
