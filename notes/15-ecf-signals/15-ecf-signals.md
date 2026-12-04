@@ -155,7 +155,7 @@ All context switches are initiated by calling some exception handler (such as a 
 
 Right before returning control to process `p`, the kernel checks for unblocked pending signals:
 
-1. Compute $\text{pnb} = \text{pending} \mathbin{\&} \neg\text{blocked}$, the set of **pending, nonblocked signals** for process `p`.
+1. Compute $\text{pnb} = \text{pending} \land \sim\text{blocked}$, the set of **pending, nonblocked signals** for process `p`.
 2. If $\text{pnb} == 0$:
    - Pass control to the next instruction in the normal logical flow for process `p`.
 3. If $\text{pnb} \neq 0$:
