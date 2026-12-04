@@ -183,42 +183,7 @@ Read operations do not alter data, whereas **write operations** modify the cache
 
 Using a classic Intel Core i7 processor package as an example, real-world multicore systems typically employ a three-level cache hierarchy:
 
-```
-+-------------------------------------------------------------------+
-| Processor Package                                                 |
-|                                                                   |
-|  +---------------------------+     +---------------------------+  |
-|  | Core 0                    |     | Core 3                    |  |
-|  |  +---------------------+  |     |  +---------------------+  |  |
-|  |  |      Registers      |  |     |  |      Registers      |  |  |
-|  |  +---------------------+  |     |  +---------------------+  |  |
-|  |      ^             ^      |     |      ^             ^      |  |
-|  |      v             v      |     |      v             v      |  |
-|  |  +--------+   +--------+  |     |  +--------+   +--------+  |  |
-|  |  |L1 d-cache| |L1 i-cache|  ... |  |L1 d-cache| |L1 i-cache|  |  |
-|  |  | (32KB) |   | (32KB) |  |     |  | (32KB) |   | (32KB) |  |  |
-|  |  +--------+   +--------+  |     |  +--------+   +--------+  |  |
-|  |      ^             ^      |     |      ^             ^      |  |
-|  |      +------+------+      |     |      +------+------+      |  |
-|  |             v             |     |             v             |  |
-|  |  +---------------------+  |     |  +---------------------+  |  |
-|  |  |  L2 Unified Cache   |  |     |  |  L2 Unified Cache   |  |  |
-|  |  |      (256 KB)       |  |     |  |      (256 KB)       |  |  |
-|  |  +---------------------+  |     |  +---------------------+  |  |
-|  +-------------^-------------+     +-------------^-------------+  |
-|                |                                 |                |
-|                +----------------+----------------+                |
-|                                 v                                 |
-|  +-------------------------------------------------------------+  |
-|  |           L3 Unified Cache (8 MB, shared by all cores)      |  |
-|  +-------------------------------------------------------------+  |
-+---------------------------------^---------------------------------+
-                                  |
-                                  v
-                        +-------------------+
-                        | Main Memory (DRAM)|
-                        +-------------------+
-```
+![Intel Core i7 multicore cache hierarchy with private L1/L2 and shared L3](../../assets/figures/lectures/12-cache-memories/intel-core-i7-cache-hierarchy.png)
 
 - **L1 instruction cache (i-cache) & L1 data cache (d-cache)**: Private to each core, 32 KB each, 8-way set associative, with a **4-cycle** access latency. Separating instructions and data allows the CPU to fetch instructions and read/write data simultaneously without contention.
 - **L2 unified cache**: Private to each core, 256 KB, 8-way set associative, with a roughly **10-cycle** access latency. "Unified" means it stores both instructions and data.
