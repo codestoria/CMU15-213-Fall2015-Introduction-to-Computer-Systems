@@ -82,7 +82,7 @@ It is important to distinguish between a **"line"** and a **"block"**: a **block
 
 Suppose a computer uses $m$-bit memory addresses (e.g., $m = 64$ on a 64-bit machine). When the CPU executes a load instruction, the cache hardware partitions the $m$-bit address into three distinct bit fields. The bit widths satisfy: $t + s + b = m$.
 
-![Cache read flow: the address is split into tag, set index, and block offset; the set index selects a set, tags and valid bits are checked in parallel, and the block offset locates the requested byte](../../assets/figures/lectures/12-cache-memories/cache-address-mapping.png)
+![Cache read flow: the address is split into tag, set index, and block offset; the set index selects a set, tags and valid bits are checked in parallel, and the block offset locates the requested byte](../../assets/figures/lectures/12-cache-memories/cache-address-mapping.jpg)
 
 > **A classic beginner question: Why are the "set index" bits in the middle rather than at the most significant (leftmost) end?**
 > This is a brilliant hardware design choice! If the set index were placed in the highest-order bits, a large contiguous chunk of memory addresses would all map to the exact same cache set. Iterating sequentially through an array would cause severe cache thrashing and destroy **spatial locality**. Placing the set index in the middle ensures that adjacent memory blocks are hashed evenly across different cache sets, maximizing utilization of the entire cache!
