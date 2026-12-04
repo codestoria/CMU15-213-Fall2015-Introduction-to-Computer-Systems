@@ -388,24 +388,7 @@ These three truths complement one another beautifully. Together they give rise t
 
 Rather than relying on a single monolithic memory, computers organize storage devices of varying speeds, capacities, and costs into a pyramid spanning levels $L0$ through $L6$:
 
-```text
-                    ▲  Smaller, faster, and costlier (per byte) storage devices
-                   / \
-                  /L0 \      CPU registers — hold words retrieved from L1 cache
-                 /-----\
-                /  L1   \    L1 cache (SRAM) — holds cache lines retrieved from L2 cache
-               /---------\
-              /    L2     \  L2 cache (SRAM) — holds cache lines retrieved from L3 cache
-             /-------------\
-            /      L3       \ L3 cache (SRAM) — holds cache lines retrieved from main memory
-           /-----------------\
-          /        L4         \ Main memory (DRAM) — holds disk blocks retrieved from local disks
-         /---------------------\
-        /          L5           \ Local secondary storage (HDD/SSD) — holds files from remote servers
-       /-------------------------\
-      /            L6             \ Remote secondary storage (distributed file systems, web servers)
-     ▼   Larger, slower, and cheaper (per byte) storage devices
-```
+![Memory hierarchy pyramid from L0 to L6](../../assets/figures/lectures/11-memory-hierarchy/memory-hierarchy-L0-to-L6.png)
 
 #### Core Operating Principle: Recursive Caching
 
