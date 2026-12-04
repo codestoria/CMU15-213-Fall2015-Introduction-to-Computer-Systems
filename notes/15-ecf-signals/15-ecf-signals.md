@@ -295,7 +295,7 @@ void child_handler2(int sig) {
 
     /* When no more terminated children exist, waitpid returns -1 with ECHILD */
     if (pid < 0 && errno != ECHILD) {
-        sio_error("waitpid error");
+        sio_error("waitpid error");  /* CS:APP async-signal-safe SIO helper */
     }
 
     errno = olderrno;
@@ -376,7 +376,7 @@ sigprocmask(SIG_SETMASK, &prev_one, NULL);
 /* Do work after receiving SIGCHLD */
 printf(".");
 ```
-Because `SIGCHLD` is blocked before `Fork()` and remains blocked until `sigsuspend(&prev_one)` atomically unblocks `SIGCHLD` and suspends the process in one uninterruptible step, `SIGCHLD` cannot arrive in a race window between checking `!pid` and going to sleep. (If another signal such as `SIGINT` interrupts `sigsuspend`, the loop simply checks `while (!pid)` again and calls `sigsuspend(&prev_one)` until `pid` becomes nonzero.)
+Because `SIGCHLD` is blocked before `fork()` and remains blocked until `sigsuspend(&prev_one)` atomically unblocks `SIGCHLD` and suspends the process in one uninterruptible step, `SIGCHLD` cannot arrive in a race window between checking `!pid` and going to sleep. (If another signal such as `SIGINT` interrupts `sigsuspend`, the loop simply checks `while (!pid)` again and calls `sigsuspend(&prev_one)` until `pid` becomes nonzero.)
 
 ---
 
