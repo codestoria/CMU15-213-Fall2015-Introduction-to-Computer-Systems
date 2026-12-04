@@ -96,8 +96,8 @@ Tracing `open(filename, options)` shows how user code invokes a system call:
 #### Faults: Recoverable vs. Unrecoverable
 A **fault** is an unintentional error condition caused by an instruction that may either be fixed by the kernel or result in aborting the process:
 
-- **Recoverable fault (Page fault):** Suppose a program writes to a valid memory location, such as `a[500] = 13` (compiled to an instruction like `movl $0xd, 0x8049d10`), where the corresponding page of the program's virtual memory is currently on disk rather than in physical memory. Writing to that address triggers a **page fault**. The kernel's page-fault handler copies the needed page from disk into physical memory and returns to the **faulting (`movl`) instruction**. When `movl` re-executes, the page is now in memory and the write succeeds. This mechanism makes **virtual memory** possible.
-- **Unrecoverable fault (Invalid memory reference):** Suppose instead a program writes out of bounds to an invalid address, such as `a[5000] = 13` (for `int a[1000]`). The `movl` instruction triggers a page fault, and the kernel checks the faulting address. Because the address does not lie in a valid region of the process's address space, there is no valid page on disk to load. Instead, the kernel sends a `SIGSEGV` signal to the process, causing it to terminate with a **segmentation fault**.
+- **Recoverable fault (Page fault):** Suppose a program writes to a valid memory location, such as `a[500] = 13` (using an illustrative instruction such as `movl $0xd, 0x8049d10` with a sample address), where the corresponding page of the program's virtual memory is currently on disk rather than in physical memory. Writing to that address triggers a **page fault**. The kernel's page-fault handler copies the needed page from disk into physical memory and returns to the **faulting (`movl`) instruction**. When `movl` re-executes, the page is now in memory and the write succeeds. This mechanism makes **virtual memory** possible.
+- **Unrecoverable fault (Invalid memory reference):** Suppose instead a program writes out of bounds to an invalid address, such as `a[5000] = 13` (for `int a[1000]`). The `movl` instruction triggers a page fault, and the kernel's fault handler checks the faulting address. Because the address does not lie in a valid region of the process's address space, there is no valid page on disk to load. Instead, the kernel sends a `SIGSEGV` signal to the process, causing it to terminate with a **segmentation fault**.
 
 #### Aborts
 An **abort** is an unintentional and unrecoverable error — such as an illegal instruction, a memory parity error, or a hardware machine check. An abort never re-executes the instruction; it immediately aborts the current program.
@@ -165,7 +165,7 @@ On Linux, system-level functions typically return `-1` on error and set the glob
 
 **Hard-and-fast rule:** You **must check the return status of every system-level function** you call. The only exception is the small set of functions that return `void` (such as `exit` or `free`).
 
-To keep examples concise while still checking errors, we can define an error-reporting helper `unix_error`:
+To keep examples concise while still checking errors, we can define an error-reporting helper `unix_error` (assuming standard headers such as `<stdio.h>`, `<stdlib.h>`, `<string.h>`, and `<errno.h>` are included):
 
 ```c
 void unix_error(char *msg)  /* Unix-style error */
@@ -175,7 +175,7 @@ void unix_error(char *msg)  /* Unix-style error */
 }
 ```
 
-And Stevens-style wrapper functions (capitalizing the first letter of the wrapped function) that check for errors and invoke `unix_error`:
+And Stevens-style wrapper functions (capitalizing the first letter of the wrapped function) that check for errors and invoke unix_error (using `<sys/types.h>` and `<unistd.h>` for `pid_t` and `fork`):
 
 ```c
 pid_t Fork(void)
@@ -344,7 +344,7 @@ When a process terminates for any reason, the kernel does not immediately remove
 
 If a parent does not reap a terminated child, what happens?
 - **Parent continues without reaping (`fork7`):** If a parent enters an infinite loop without calling `wait` or `waitpid`, a terminated child remains `<defunct>` (a zombie) in process listings like `ps` while the parent is alive. In long-running programs such as shells or servers that create many child processes, failing to reap children leaks kernel memory and can exhaust system resources or crash the kernel.
-- **Parent terminates before child (`fork8`):** If a parent exits while a child is still running (for example, in an infinite loop), the child is not terminated automatically; if that child later terminates while its parent is already gone, the kernel arranges for the `init` process (`PID == 1`) to adopt and reap it.
+- **Parent terminates before child (`fork8`):** If a parent exits while a child is still running (for example, in an infinite loop), the child is not terminated automatically; if that child later terminates while its parent is already gone, the kernel arranges for the `init` process (`PID == 1`) — or an appropriate subreaper on modern Linux systems — to adopt and reap it.
 
 ### Reaping with `wait`
 
@@ -398,7 +398,7 @@ int execve(char *filename, char *argv[], char *envp[]);
 - `envp` is a `NULL`-terminated array of pointers to `name=value` environment strings (such as `USER=droh`), related to functions like `getenv`, `putenv`, and `printenv` and the global `environ` variable.
 
 When `execve` runs:
-- It **overwrites** the current process's code, data, and stack (setting up a fresh address space image for the new program) and resets custom signal handlers to their default actions (while typically preserving ignored signals).
+- It **overwrites** the current process's code, data, and stack (setting up a fresh address space image for the new program), resets caught signal handlers to their default actions (`SIG_DFL`), and preserves signals set to be ignored (`SIG_IGN`).
 - It **retains** the same **PID** and open file descriptors.
 - It is called once and **never returns** — except when an error occurs (for example, if `filename` does not exist), in which case it returns `-1` and sets `errno`.
 
