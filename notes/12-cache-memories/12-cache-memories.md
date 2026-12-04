@@ -52,32 +52,7 @@ These two principles are the foundation upon which every cache design decision r
     - **Cache hit**: The target block is already in the cache. The cache delivers the data directly to the CPU register with minimal latency.
     - **Cache miss**: The target block is not in the cache. The cache must fetch the entire block containing address $A$ from main memory. If the cache is full, an existing block must be **evicted** according to a replacement policy.
 
-```
-+-------------------------------------------------------+
-| CPU Chip                                              |
-|  +--------------+      +---------------+      +-----+ |
-|  | Cache Memory | <==> | Register File | <==> | ALU | |
-|  +--------------+      +---------------+      +-----+ |
-|         ^                      ^                      |
-|         |                      |                      |
-|         v                      v                      |
-|  +-------------------------------------------------+  |
-|  |                  Bus Interface                  |  |
-|  +-------------------------------------------------+  |
-+---------------------------^---------------------------+
-                            | System Bus
-                            v
-                    +---------------+
-                    |  I/O Bridge   |
-                    +---------------+
-                            ^
-                            | Memory Bus
-                            v
-                    +---------------+
-                    |  Main Memory  |
-                    |    (DRAM)     |
-                    +---------------+
-```
+![Classic CPU–main memory bus architecture](../../assets/figures/lectures/12-cache-memories/cpu-memory-bus-architecture.png)
 
 ### 2.2 General Hardware Organization: The $(S, E, B)$ Model
 
