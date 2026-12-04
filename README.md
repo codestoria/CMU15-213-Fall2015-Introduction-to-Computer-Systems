@@ -34,17 +34,6 @@ Official course materials and lectures for CMU 15-213 / 15-513 (Fall 2015, *CS:A
 
 ---
 
-## 🛠️ Build & Run
-
-Compile C programs on a Linux / x86-64 environment using `gcc` or `clang` (use `-Og` for debugging, or `-O1` / `-O2` when required by specific labs or lectures):
-
-```bash
-gcc -Og -Wall -Wextra main.c -o main
-./main
-```
-
----
-
 ## 📌 Disclaimer
 
 This repository is for personal learning, note-taking, and code organization based on coursework from CMU 15-213 / 15-513 *Introduction to Computer Systems* (Fall 2015). All original course materials, lab specifications, and problem sets remain the property of their respective creators — Randal E. Bryant, David R. O'Hallaron, and Carnegie Mellon University.
