@@ -388,7 +388,7 @@ These three truths complement one another beautifully. Together they give rise t
 
 Rather than relying on a single monolithic memory, computers organize storage devices of varying speeds, capacities, and costs into a pyramid spanning levels $L0$ through $L6$:
 
-![Memory hierarchy pyramid from L0 to L6](../../assets/figures/lectures/11-memory-hierarchy/memory-hierarchy-L0-to-L6.png)
+![Memory hierarchy pyramid from L0 to L6](../../assets/figures/lectures/11-memory-hierarchy/memory-hierarchy-L0-to-L6.jpg)
 
 #### Core Operating Principle: Recursive Caching
 
