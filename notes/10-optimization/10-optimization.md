@@ -10,7 +10,7 @@ This tutorial helps beginners build a **self-contained** mental model of perform
 
 ### 1.1 Why Constant Factors Matter Alongside Big- $O$ Complexity
 
-In algorithm analysis, we commonly use asymptotic complexity (such as $O(N)$ vs. $O(N \log N)$) to describe growth trends as input size increases. Asymptotic complexity often dominates for sufficiently large data sizes, yet **constant factors** are just as important to keep in mind:
+In algorithm analysis, we commonly use asymptotic complexity (such as $O(N) \text{ vs. } O(N \log N)$) to describe growth trends as input size increases. Asymptotic complexity often dominates for sufficiently large data sizes, yet **constant factors** are just as important to keep in mind:
 - Differences in code expression or memory access patterns alone can cause up to a **10x** performance gap (or even more under specific vectorization optimizations).
 - Performance optimization requires a **multi-layered** view: algorithms, data structures, function calls, loop structure, and how the program is compiled and executed on modern processors and memory systems.
 - Optimization should **not sacrifice modularity, readability, or generality** — avoid making code hard to maintain just to save a few instructions, and avoid tightly coupling code to a specific processor generation unless there is a clear, controllable performance payoff.
