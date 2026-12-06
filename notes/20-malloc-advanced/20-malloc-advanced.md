@@ -20,7 +20,7 @@ $$U_k = \frac{\max_{i \le k} P_i}{H_k}$$
 
 ### Why This Metric Matters
 
-- The numerator ($\max_{i \le k} P_i$) represents the "high-water mark" of memory actually needed by the program—what a theoretically "perfect" allocator with zero overhead and infinite compaction capability would use.
+- The numerator ($\max_{i \le k} P_i$) represents the "high-water mark" of memory actually needed by the program — what a theoretically "perfect" allocator with zero overhead and infinite compaction capability would use.
 - The denominator ($H_k$) represents the actual footprint your allocator demanded from the OS.
 - **Goal:** Maximize $U_k$ (closer to $1.0$ or $100\%$). A poorly designed allocator suffers from fragmentation, inflating $H_k$ and driving utilization down.
 
@@ -83,7 +83,7 @@ A fundamental **allocator invariant** is that there must never be two physically
 - **Case 3 (Previous free, Next allocated):** Splice out the physical predecessor block from the free list, merge it with the newly freed block, and insert the combined block at the `root`.
 - **Case 4 (Both neighbors free):** Splice out *both* the physical predecessor and successor blocks from their respective positions in the free list, merge all three blocks into one, and insert the massive combined block at the `root`.
 
-*(Pro-Tip for Implementation: To avoid pointer-manipulation nightmares, write two clean helper functions—`insert_block()` and `remove_block()`—and treat the list transitions purely through those abstractions.)*
+*(Pro-Tip for Implementation: To avoid pointer-manipulation nightmares, write two clean helper functions — `insert_block()` and `remove_block()` — and treat the list transitions purely through those abstractions.)*
 
 ---
 
@@ -208,7 +208,7 @@ void sweep(ptr p, ptr end) {
 ### Conservative Mark-and-Sweep in C
 
 Can we run Mark-and-Sweep in C? Yes, using a **conservative garbage collector** (such as the Boehm GC), though it faces two major C-specific hurdles:
-- **No Type Information:** C does not tag integers vs. pointers at runtime. A random 64-bit integer might happen to hold a numerical value equal to a valid heap address. The conservative collector assumes *anything that looks like a valid heap address is a pointer*. Consequently, it may mistakenly mark a garbage block as reachable—it will never free live data (safe), but it might fail to reclaim some garbage (conservative).
+- **No Type Information:** C does not tag integers vs. pointers at runtime. A random 64-bit integer might happen to hold a numerical value equal to a valid heap address. The conservative collector assumes *anything that looks like a valid heap address is a pointer*. Consequently, it may mistakenly mark a garbage block as reachable — it will never free live data (safe), but it might fail to reclaim some garbage (conservative).
 - **Interior Pointers:** C allows pointers to point to the *middle* of an allocated block (e.g., `&array[5]`). Because an interior address $q$ may fall inside a block $[B_{\text{start}}, B_{\text{start}} + B_{\text{size}})$ rather than equaling $B_{\text{start}}$, conservative collectors organize allocated block metadata in a structure supporting interval or range queries (such as a balanced binary search tree / interval tree or page-level address map) and verify that $B_{\text{start}} \le q < B_{\text{start}} + B_{\text{size}}$ before marking the block.
 
 ---
@@ -355,4 +355,4 @@ void leak_list() {
 When dealing with complex pointer and allocator code, standard line-by-line debugging often falls short. Combine these three tools:
 - **GDB (GNU Debugger):** Essential for pinpointing the exact instruction where a segmentation fault (`SIGSEGV`) occurs, though it cannot tell you *when* the memory was originally corrupted.
 - **Valgrind:** A powerful binary translator that instruments every memory read and write at runtime. It immediately catches uninitialized reads, out-of-bounds heap writes, use-after-free bugs, and memory leaks.
-- **Heap Consistency Checkers (Invariants):** When writing your own allocator or complex data structure, write a silent `check_heap()` function that verifies all structural invariants (e.g., *Are there any two adjacent free blocks? Does every free block in the heap appear in a free list? Do all free list pointers point to valid free blocks?*). Insert calls to `check_heap()` throughout your code like a surgical probe—it will catch metadata corruption the exact moment it happens, long before a crash occurs.
+- **Heap Consistency Checkers (Invariants):** When writing your own allocator or complex data structure, write a silent `check_heap()` function that verifies all structural invariants (e.g., *Are there any two adjacent free blocks? Does every free block in the heap appear in a free list? Do all free list pointers point to valid free blocks?*). Insert calls to `check_heap()` throughout your code like a surgical probe — it will catch metadata corruption the exact moment it happens, long before a crash occurs.
