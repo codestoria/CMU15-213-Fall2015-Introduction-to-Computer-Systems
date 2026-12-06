@@ -168,9 +168,9 @@ int connect(int clientfd, SA *addr, socklen_t addrlen);
   - Attempts to connect `clientfd` to the server at `addr` (typically blocking until the connection is established or a timeout/error occurs).
   - If successful, `clientfd` is ready for reading and writing.
   - The resulting connection is characterized by the socket pair:
-
-$$(x:y, \; \text{addr.sin\_addr}: \text{addr.sin\_port})$$
-
+    ```txt
+    (x:y, addr.sin_addr:addr.sin_port)
+    ```
   - where $x$ is the client's IP address and $y$ is an ephemeral port assigned by the client host.
 
 ### Listening Descriptors vs. Connected Descriptors
