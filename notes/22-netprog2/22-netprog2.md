@@ -165,11 +165,13 @@ int connect(int clientfd, SA *addr, socklen_t addrlen);
 ```
 - **Motivation:** A client needs to establish a connection with a server listening at `addr`.
 - **Behavior:**
-  - Attempts to connect `clientfd` to the server at `addr` (typically blocking until the connection is established or a timeout/error occurs).
-  - If successful, `clientfd` is ready for reading and writing.
-  - The resulting connection is characterized by the **socket pair**:
-    $$(x:y,\; \text{addr.sin\_addr}:\text{addr.sin\_port})$$
-    where $x$ is the client's IP address and $y$ is an **ephemeral port** assigned by the client host to uniquely identify the client process on that host.
+    - `clientfd` to the server at `addr` (typically blocking until the connection is established or a timeout/error occurs).
+    - If successful, `clientfd` is ready for reading and writing.
+    - The resulting connection is characterized by the socket pair:
+
+$$(x:y,\; \text{addr.sin\_addr}:\text{addr.sin\_port})$$
+    
+    - where $x$ is the client's IP address and $y$ is an ephemeral port assigned by the client host.
 
 ### Listening Descriptors vs. Connected Descriptors
 Understanding the difference between `listenfd` and `connfd` is essential for server design:
