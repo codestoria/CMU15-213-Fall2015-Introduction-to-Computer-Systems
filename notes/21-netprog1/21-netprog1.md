@@ -1,6 +1,6 @@
 # Network Programming: Part I
 
-Welcome to the foundations of network programming. In computer systems courses such as CMU's 15-213 (*Computer Systems: A Programmer's Perspective*), network programming connects low-level systems concepts you have already seen—such as processes, memory, and file I/O—to communication across computers. Rather than treating the network as a black box of magic, we approach it from a **programmer's perspective**: how software processes on the same machine or across the world locate one another, establish communication channels, and exchange data reliably.
+In computer systems courses, network programming connects low-level systems concepts you have already seen — such as processes, memory, and file I/O — to communication across computers. Rather than treating the network as a black box of magic, we approach it from a **programmer's perspective**: how software processes on the same machine or across the world locate one another, establish communication channels, and exchange data reliably.
 
 This tutorial is designed to be **self-contained**. Whenever a new idea or API appears, we will focus on **motivation** (why it exists), **mechanism** (how it works under the hood), and **practical consequences** (what it means for the C code you write).
 
@@ -16,7 +16,7 @@ Most network applications organize this interaction using the **client-server mo
 
 - A **server process** manages a resource (such as a file system, database, web content, or hardware device) and provides a service by operating on that resource for clients.
 - One or more **client processes** initiate communication by sending requests to the server and waiting for its responses.
-- A server typically remains passive until a client request arrives—much like a vending machine that sits idle until someone inserts money and makes a selection (or like a telephone waiting for an incoming call).
+- A server typically remains passive until a client request arrives — much like a vending machine that sits idle until someone inserts money and makes a selection (or like a telephone waiting for an incoming call).
 
 Two subtle points trip up beginners early on:
 
@@ -31,7 +31,7 @@ To see how a running program sends bits out of a computer, consider the hardware
 - Connected to the I/O bus are device controllers, including the disk controller and the **network adapter** (often referred to as a network interface card, or NIC, even when integrated rather than on a separate expansion card).
 - When a program transmits data, bytes move from main memory across the I/O bus to the network adapter, which converts digital bits into physical signals on the network. When data arrives from the network, the adapter receives the signals and raises **hardware interrupts** so the operating system kernel can handle them.
 
-Why does this hardware picture matter to an application programmer? Because **Unix models all I/O devices—including networks—as files.** Just as you read bytes from or write bytes to a disk file descriptor, a network program reads incoming bytes from and writes outgoing bytes to a **socket descriptor**.
+Why does this hardware picture matter to an application programmer? Because **Unix models all I/O devices — including networks — as files.** Just as you read bytes from or write bytes to a disk file descriptor, a network program reads incoming bytes from and writes outgoing bytes to a **socket descriptor**.
 
 Under the hood, writing to a disk file drives a disk controller, whereas writing to a socket descriptor drives the networking stack and network adapter. At the application level, however, treating network endpoints like files gives programmers a familiar, unified I/O mental model.
 
@@ -47,17 +47,17 @@ A **network** is a hierarchical system of hardware boxes and communication wires
 - **LAN (Local Area Network):** Spans a room, building, or campus (Ethernet is the most prominent example).
 - **WAN (Wide Area Network):** Spans a city, country, or globe, typically using high-speed point-to-point links.
 
-As organizations grow and connect across regions, they rely on many different underlying link technologies—such as wired Ethernet, Wi-Fi (802.11), fiber channels, DSL, cable modems, or T1/T3 lines. Because these individual networks may use incompatible physical or link-layer mechanisms, linking separate networks together creates an **internetwork**, or **internet** (written with a lowercase `i`).
+As organizations grow and connect across regions, they rely on many different underlying link technologies — such as wired Ethernet, Wi-Fi (802.11), fiber channels, DSL, cable modems, or T1/T3 lines. Because these individual networks may use incompatible physical or link-layer mechanisms, linking separate networks together creates an **internetwork**, or **internet** (written with a lowercase `i`).
 
-The **Internet** (written with an uppercase `I`)—more formally the **Global IP Internet**—is the most famous example of an internet. It connects networks worldwide using a shared set of protocols (the TCP/IP protocol suite) and uniform addressing conventions.
+The **Internet** (written with an uppercase `I`) — more formally the **Global IP Internet** — is the most famous example of an internet. It connects networks worldwide using a shared set of protocols (the TCP/IP protocol suite) and uniform addressing conventions.
 
 ### Scaling Up: Hubs, Bridges, and Routers
 
 Tracing how a network grows from a single room to a global internet explains why different networking devices and protocols are needed:
 
-1. **Lowest Level—Ethernet Segment:** Hosts connect via cables (such as twisted pairs) to a **hub**. Each Ethernet adapter has a unique 48-bit hardware address (**MAC address**, such as `00:16:ea:e3:54:e6`), and hosts send bits in chunks called **frames**. A hub acts as a simple physical repeater: it copies every bit arriving on one port to every other port. Because every connected host sees every frame (similar to stations sharing a single wireless channel), hubs do not scale well as traffic or host counts grow, and modern networks have largely replaced them with switches/bridges.
-2. **Next Level—Bridged Ethernet Segment:** To connect multiple segments across a building or campus without flooding every frame everywhere, **bridges** (or Layer 2 switches) observe traffic, learn which hosts are reachable through which ports, and selectively forward frames only toward the relevant segment.
-3. **Connecting Different Networks—Internets and Routers:** Bridges connect compatible link-layer segments, but larger systems often link completely different or incompatible networks (such as LAN 1 and LAN 2 over WAN links) with no single rigid topology. Specialized computers called **routers** bridge distinct networks together. A packet traveling from a source host to a destination host hops from router to router across networks, and different packets in the same exchange may even take different routes.
+1. **Lowest Level — Ethernet Segment:** Hosts connect via cables (such as twisted pairs) to a **hub**. Each Ethernet adapter has a unique 48-bit hardware address (**MAC address**, such as `00:16:ea:e3:54:e6`), and hosts send bits in chunks called **frames**. A hub acts as a simple physical repeater: it copies every bit arriving on one port to every other port. Because every connected host sees every frame (similar to stations sharing a single wireless channel), hubs do not scale well as traffic or host counts grow, and modern networks have largely replaced them with switches/bridges.
+2. **Next Level — Bridged Ethernet Segment:** To connect multiple segments across a building or campus without flooding every frame everywhere, **bridges** (or Layer 2 switches) observe traffic, learn which hosts are reachable through which ports, and selectively forward frames only toward the relevant segment.
+3. **Connecting Different Networks — Internets and Routers:** Bridges connect compatible link-layer segments, but larger systems often link completely different or incompatible networks (such as LAN 1 and LAN 2 over WAN links) with no single rigid topology. Specialized computers called **routers** bridge distinct networks together. A packet traveling from a source host to a destination host hops from router to router across networks, and different packets in the same exchange may even take different routes.
 
 ---
 
@@ -76,7 +76,7 @@ Specifically, an internet protocol provides two essential capabilities:
 
 ### Encapsulation: How Data Crosses Networks
 
-Because each local network has its own framing rules while the internet layer uses its own packet format, outgoing data is wrapped in headers step by step as it moves down the stack—a process called **encapsulation**:
+Because each local network has its own framing rules while the internet layer uses its own packet format, outgoing data is wrapped in headers step by step as it moves down the stack — a process called **encapsulation**:
 
 1. A client process on **Host A** (in **LAN 1**) passes application `data` down to its protocol software.
 2. The internet protocol software attaches an **internet packet header** (`PH`) to form an internet packet.
@@ -84,7 +84,7 @@ Because each local network has its own framing rules while the internet layer us
 4. A **router** connected to both LAN 1 and LAN 2 receives the frame via its LAN 1 adapter, strips off `FH1`, inspects `PH` to choose the next hop, wraps the packet in a **LAN 2 frame header** (`FH2`) to form a LAN 2 frame, and transmits it through its LAN 2 adapter.
 5. **Host B** (in **LAN 2**) receives the frame through its LAN 2 adapter, strips `FH2`, passes the packet to its protocol software, which strips `PH` and delivers the original `data` to the server process.
 
-In real-world networks, systems engineers also address additional challenges—such as handling links with different maximum frame sizes (**segmentation/fragmentation**), computing forwarding paths, adapting when network topology changes, and dealing with lost packets.
+In real-world networks, systems engineers also address additional challenges — such as handling links with different maximum frame sizes (**segmentation/fragmentation**), computing forwarding paths, adapting when network topology changes, and dealing with lost packets.
 
 ### The TCP/IP Protocol Family and Kernel Architecture
 
@@ -125,7 +125,7 @@ struct in_addr {
 
 #### Why Network Byte Order Is Required
 
-Different computer architectures store multi-byte integers in different byte orders—for example, x86 hosts are typically little-endian, whereas Internet protocols standardize on **big-endian** byte order, called **network byte order**. Whenever an integer transferred in a packet header—such as a 32-bit IP address or a 16-bit port number—moves between machines, storing it in **network byte order** ensures every host interprets the numeric value consistently regardless of its own CPU byte order.
+Different computer architectures store multi-byte integers in different byte orders — for example, x86 hosts are typically little-endian, whereas Internet protocols standardize on **big-endian** byte order, called **network byte order**. Whenever an integer transferred in a packet header — such as a 32-bit IP address or a 16-bit port number — moves between machines, storing it in **network byte order** ensures every host interprets the numeric value consistently regardless of its own CPU byte order.
 
 #### Dotted-Decimal Notation
 
@@ -137,7 +137,7 @@ In modern C code, rather than manually manipulating raw binary addresses or rely
 
 ### Internet Domain Names and DNS
 
-Because numeric IP addresses are hard for people to remember—and can change over time due to dynamic assignment, server migration, or load balancing—hosts are also given human-readable **Internet domain names**.
+Because numeric IP addresses are hard for people to remember — and can change over time due to dynamic assignment, server migration, or load balancing — hosts are also given human-readable **Internet domain names**.
 
 Domain names form a hierarchical tree structure:
 
@@ -175,7 +175,7 @@ Crucially, **a connection is uniquely identified by the socket addresses of its 
 
 $$(\text{cliaddr}:\text{cliport},\ \text{servaddr}:\text{servport})$$
 
-Because the full socket pair includes both the client's IP and ephemeral port as well as the server's IP and port, multiple connections can coexist cleanly—even to the same server port—and the host kernel can route incoming packets to the right socket and process.
+Because the full socket pair includes both the client's IP and ephemeral port as well as the server's IP and port, multiple connections can coexist cleanly — even to the same server port — and the host kernel can route incoming packets to the right socket and process.
 
 ---
 
@@ -216,7 +216,7 @@ struct sockaddr_in {
 };
 ```
 
-You can think of `struct sockaddr_in` as filling out the family-specific layout starting with `sin_family` (matching `sa_family`), placing `sin_port` and `sin_addr` in **network byte order** (big-endian), and padding with `sin_zero` so the structure matches `sizeof(struct sockaddr)`. When passing a pointer to `struct sockaddr_in` to a sockets function that expects `struct sockaddr *` (or `const SA *`), you explicitly cast it—for example, `(struct sockaddr *)&addr_in` or `(SA *)&addr_in`.
+You can think of `struct sockaddr_in` as filling out the family-specific layout starting with `sin_family` (matching `sa_family`), placing `sin_port` and `sin_addr` in **network byte order** (big-endian), and padding with `sin_zero` so the structure matches `sizeof(struct sockaddr)`. When passing a pointer to `struct sockaddr_in` to a sockets function that expects `struct sockaddr *` (or `const SA *`), you explicitly cast it — for example, `(struct sockaddr *)&addr_in` or `(SA *)&addr_in`.
 
 ### Overview of a Client-Server Session
 
@@ -389,13 +389,13 @@ At a larger scale, the Internet consists of interconnected networks and transit 
 
 ### IPv4 Address Structure, Dynamic Addressing, and Firewalls
 
-IPv4 addresses were historically organized into classes (`Class A`, `Class B`, `Class C`, `Class D` for multicast, and `Class E` reserved for experiments) and are commonly written in prefix notation `w.x.y.z/n` (for example, `128.2.0.0/16` for CMU). Certain blocks—such as `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16`—are designated as **unroutable (private) IP addresses** for internal networks.
+IPv4 addresses were historically organized into classes (`Class A`, `Class B`, `Class C`, `Class D` for multicast, and `Class E` reserved for experiments) and are commonly written in prefix notation `w.x.y.z/n` (for example, `128.2.0.0/16` for CMU). Certain blocks — such as `10.0.0.0/8`, `172.16.0.0/12`, and `192.168.0.0/16` — are designated as **unroutable (private) IP addresses** for internal networks.
 
 An early vision of the Internet imagined every node having a unique, permanent IP address and talking directly with every other node. In practice, three forces drove important adaptations:
 
-1. **Address limits:** With billions of devices—phones, laptops, desktops, servers, and more—32-bit IPv4 addresses are scarce, motivating schemes to conserve public addresses alongside the transition toward 128-bit IPv6.
-2. **Dynamic address assignment:** Most client machines do not need a permanent, well-known address (unlike servers that clients must locate). Protocols like **DHCP (Dynamic Host Configuration Protocol)** dynamically lease addresses—for example, a laptop might have a static/institutional address on a campus network and a local private address such as `192.168.1.5` within a home network.
-3. **Security and access control:** Unrestricted, unauthenticated traffic on shared links exposes hosts to eavesdropping, source-address forgery, and unwanted external access. Organizations pair **firewalls** with **Network Address Translation (NAT)** (and proxy mechanisms) to translate internal private addresses into routable external addresses—for example, an internal host `10.2.2.2` communicating externally through `176.3.3.3` with `216.99.99.99`—while controlling inbound traffic and protecting internal resources.
+1. **Address limits:** With billions of devices — phones, laptops, desktops, servers, and more — 32-bit IPv4 addresses are scarce, motivating schemes to conserve public addresses alongside the transition toward 128-bit IPv6.
+2. **Dynamic address assignment:** Most client machines do not need a permanent, well-known address (unlike servers that clients must locate). Protocols like **DHCP (Dynamic Host Configuration Protocol)** dynamically lease addresses — for example, a laptop might have a static/institutional address on a campus network and a local private address such as `192.168.1.5` within a home network.
+3. **Security and access control:** Unrestricted, unauthenticated traffic on shared links exposes hosts to eavesdropping, source-address forgery, and unwanted external access. Organizations pair **firewalls** with **Network Address Translation (NAT)** (and proxy mechanisms) to translate internal private addresses into routable external addresses — for example, an internal host `10.2.2.2` communicating externally through `176.3.3.3` with `216.99.99.99` — while controlling inbound traffic and protecting internal resources.
 
 ---
 
