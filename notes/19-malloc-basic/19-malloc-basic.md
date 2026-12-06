@@ -55,7 +55,7 @@ The C standard library (`<stdlib.h>`) provides an explicit allocator through the
 
 - `void *malloc(size_t size)`:
   - **On success:** Returns a generic pointer (`void *`) to a memory block of *at least* `size` bytes. To prevent hardware alignment faults when storing multi-byte data types (such as `double` or 64-bit pointers), the returned address is strictly aligned to an **8-byte boundary** on 32-bit systems (x86) or a **16-byte boundary** on 64-bit systems (x86-64).
-  - **Zero-size edge case:** If `size == 0`, the C standard leaves the result implementation-defined—`malloc` may return `NULL` or a unique pointer that can be safely passed to `free`.
+  - **Zero-size edge case:** If `size == 0`, the C standard leaves the result implementation-defined — `malloc` may return `NULL` or a unique pointer that can be safely passed to `free`.
   - **On failure:** If the system runs out of virtual memory, `malloc` returns `NULL` (`0`) and sets the global error variable `errno`.
 - `void free(void *p)`:
   - Returns the block pointed to by `p` back to the pool of free memory.
@@ -144,13 +144,13 @@ Under these constraints, an allocator strives to maximize two inherently conflic
 
 ### 1. Throughput
 
-Throughput measures speed—specifically, the number of completed requests (`malloc` and `free` calls) per unit of time.
+Throughput measures speed — specifically, the number of completed requests (`malloc` and `free` calls) per unit of time.
 - *Example:* If an allocator processes $5,000$ `malloc` calls and $5,000$ `free` calls in $10$ seconds, its throughput is:
   $$\text{Throughput} = \frac{10,000 \text{ operations}}{10 \text{ seconds}} = 1,000 \text{ operations/second}$$
 
 ### 2. Peak Memory Utilization
 
-Peak memory utilization measures space efficiency—how effectively the allocator uses the heap without unnecessarily requesting more virtual memory via `sbrk`. Given a sequence of $n$ requests $R_0, R_1, \dots, R_k, \dots, R_{n-1}$:
+Peak memory utilization measures space efficiency — how effectively the allocator uses the heap without unnecessarily requesting more virtual memory via `sbrk`. Given a sequence of $n$ requests $R_0, R_1, \dots, R_k, \dots, R_{n-1}$:
 - **Payload ($P_k$):** When an application calls `malloc(p)`, the resulting block carries a **payload** of $p$ bytes. The **aggregate payload** $P_k$ is the sum of the payloads of all *currently allocated* blocks after request $R_k$ finishes.
 - **Heap Size ($H_k$):** The total size of the heap after request $R_k$. For simplicity, we assume $H_k$ is monotonically non-decreasing (the heap grows via `sbrk` but never shrinks).
 - **Peak Memory Utilization ($U_k$):** The ratio of the highest aggregate payload observed up to step $k$ divided by the current heap size:
@@ -326,7 +326,7 @@ void addblock(ptr p, int len) {
     }
 }
 ```
-*(Note: Production allocators enforce a **minimum block size**—such as 16 bytes on 64-bit systems—and only split a block if the leftover remainder is at least that minimum size.)*
+*(Note: Production allocators enforce a **minimum block size** — such as 16 bytes on 64-bit systems — and only split a block if the leftover remainder is at least that minimum size.)*
 
 ### Issue 5: Freeing and Coalescing (Boundary Tags)
 
@@ -378,7 +378,7 @@ When freeing a block of size $n$ situated between a previous block of size $m_1$
 
 #### Optimizing Boundary Tags: Eliminating Footers in Allocated Blocks
 
-While boundary tags enable $O(1)$ coalescing, adding a footer to *every* block increases internal fragmentation—especially when allocating many small objects.
+While boundary tags enable $O(1)$ coalescing, adding a footer to *every* block increases internal fragmentation — especially when allocating many small objects.
 
 We can eliminate this overhead by observing **when a footer is actually used**:
 - A block's footer is *only* read when that block is **free** (`a = 0`) and its neighbor needs to merge with it.
@@ -406,4 +406,4 @@ Designing an allocator involves balancing three primary policies:
 - **Implementation:** Simple and minimal metadata overhead.
 - **Allocation Cost:** $O(N)$ linear time in the total number of blocks (allocated and free) in the worst case.
 - **Free Cost:** $O(1)$ constant time in the worst case (even with bidirectional coalescing).
-- **Practical Takeaway:** Because `malloc` must scan past allocated blocks, implicit free lists are too slow for general-purpose allocators managing large heaps. However, they are effective in specialized systems with small heaps, and the techniques they introduce—**headers, alignment bit-packing, splitting, and boundary-tag coalescing**—form the core foundation for advanced allocators like Explicit Free Lists and Segregated Free Lists.
+- **Practical Takeaway:** Because `malloc` must scan past allocated blocks, implicit free lists are too slow for general-purpose allocators managing large heaps. However, they are effective in specialized systems with small heaps, and the techniques they introduce — **headers, alignment bit-packing, splitting, and boundary-tag coalescing** — form the core foundation for advanced allocators like Explicit Free Lists and Segregated Free Lists.
