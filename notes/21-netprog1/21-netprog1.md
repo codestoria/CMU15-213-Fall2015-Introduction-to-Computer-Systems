@@ -1,4 +1,4 @@
-# Network Programming: Part I
+# Network Programming Part I
 
 In computer systems courses, network programming connects low-level systems concepts you have already seen — such as processes, memory, and file I/O — to communication across computers. Rather than treating the network as a black box of magic, we approach it from a **programmer's perspective**: how software processes on the same machine or across the world locate one another, establish communication channels, and exchange data reliably.
 
